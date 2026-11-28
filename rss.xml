@@ -983,6 +983,7 @@ K=\begin{bmatrix}
 \end{bmatrix}.
 $$&lt;/p&gt;
 &lt;p&gt;第一格的输出为 $1-2+5-6=-2$。往右移一格得到 $2-3+6-7=-2$。这个核对左右亮度差有响应。实际训练时，核里的数字由梯度更新，模型可以在不同层学出不同的局部特征。&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ehnotgod.github.io/_astro/convolution-sliding-window.wiANAwmk_jL8L2.webp&quot; alt=&quot;卷积滑窗示意。左上角的输入窗口与卷积核逐格相乘，求和得到特征图左上角的 −2。&quot;&gt;&lt;/p&gt;
 &lt;p&gt;PyTorch 的 &lt;code&gt;Conv2d&lt;/code&gt; 直接用核做乘加，因此严格说实现的是互相关。信号处理中的卷积会先翻转核。对可学习的核，两种记号的区别可以由权重的排列吸收。以下都采用 PyTorch 的约定。&lt;a href=&quot;https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html&quot;&gt;PyTorch Conv2d 文档&lt;/a&gt;&lt;/p&gt;
 &lt;h3&gt;1.1 多输入通道与多输出通道&lt;/h3&gt;
 &lt;p&gt;输入用 &lt;code&gt;(N, C_in, H, W)&lt;/code&gt; 表示。对 RGB 图像，$C_{\mathrm{in}}=3$。普通卷积中，每个输出通道拥有一个跨越所有输入通道的核，三个颜色通道各有一片权重，乘加结果汇总到同一个输出值。$C_{\mathrm{out}}$ 个核会得到 $C_{\mathrm{out}}$ 张特征图。&lt;/p&gt;
@@ -1142,6 +1143,7 @@ c_t &amp;#x26;= f_t\odot c_{t-1}+i_t\odot g_t,\
 h_t &amp;#x26;= o_t\odot\tanh(c_t).
 \end{aligned}
 $$&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ehnotgod.github.io/_astro/lstm-gate-flow.8r099D0j_2kFbwb.webp&quot; alt=&quot;LSTM 门控图。遗忘门保留旧细胞状态，输入门写入候选内容，两者相加得到新细胞状态，再经过输出门读出隐藏状态。&quot;&gt;&lt;/p&gt;
 &lt;p&gt;| 向量 | 参与的计算 | 接近 0 时会怎样 |
 | --- | --- | --- |
 | 遗忘门 $f_t$ | 从旧细胞状态保留多少 | 旧记忆在该维几乎被清空 |
@@ -1296,6 +1298,7 @@ $$&lt;/p&gt;
 \end{aligned}
 $$&lt;/p&gt;
 &lt;p&gt;最后一项之后的 $\delta_{T+1}$ 为零。若只在句末做分类，$g_1$ 到 $g_{T-1}$ 为零，较早的状态仍会经由递推得到梯度。参数被每一个时间步使用，所以求导时必须把所有时间步的贡献相加。&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ehnotgod.github.io/_astro/rnn-unroll-bptt.DHOyiCXc_Z1IcA2u.webp&quot; alt=&quot;RNN 时间展开图。前向状态从左向右传递，反向梯度从损失返回状态，并沿时间向左传播。&quot;&gt;&lt;/p&gt;
 &lt;h3&gt;2.1 为什么长依赖难学&lt;/h3&gt;
 &lt;p&gt;标量情形的每一步会把从未来传回的梯度乘上 $W_h(1-h_t^2)$。如果连续 30 步的乘子都是 0.8，经过这条路径后梯度只剩 $0.8^{30}\approx0.00124$。向量情形则是反复乘局部雅可比矩阵，梯度可能沿某些方向变小、沿另一些方向变大。$\tanh$ 进入饱和区时，其导数也会变小。&lt;/p&gt;
 &lt;p&gt;梯度裁剪会限制单次更新前的梯度范数，主要应对梯度爆炸。截断 BPTT 会在片段交界处断开旧计算图，前向状态仍继续传递，梯度只在当前窗口内传播。需要跨批延续状态时，应确认这些批次真的是同一条序列的连续片段。&lt;a href=&quot;https://proceedings.mlr.press/v28/pascanu13.html&quot;&gt;Pascanu 等人对梯度消失和爆炸的分析&lt;/a&gt;&lt;/p&gt;
@@ -1411,6 +1414,7 @@ $$&lt;/p&gt;
 | &lt;code&gt;Q @ K.transpose(-1, -2)&lt;/code&gt; | &lt;code&gt;(B, H, T, T)&lt;/code&gt; | 每个查询对所有键的打分 |
 | 每个头的加权读出 | &lt;code&gt;(B, H, T, d_h)&lt;/code&gt; | 当前头读取到的信息 |
 | 合并各头并做输出投影 | &lt;code&gt;(B, T, d)&lt;/code&gt; | 下一层接收的特征 |&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ehnotgod.github.io/_astro/multihead-attention-shapes.CVt5lyBR_Z1NdreC.webp&quot; alt=&quot;多头注意力张量流程。输入投影成 Q、K、V 并分别拆头，各头算完注意力再拼回原来的模型宽度。&quot;&gt;&lt;/p&gt;
 &lt;p&gt;每个头有自己的投影子空间和权重矩阵。算完各头后，先把头拼回特征维，再由输出投影混合。下方代码用一次线性层计算三份投影，数学上等价于先独立算三次再拼起来。&lt;/p&gt;
 &lt;h2&gt;3. 掩码与位置信息&lt;/h2&gt;
 &lt;h3&gt;3.1 因果掩码和 padding 掩码&lt;/h3&gt;
@@ -1424,6 +1428,7 @@ M=
 1&amp;#x26;1&amp;#x26;1&amp;#x26;1
 \end{bmatrix}.
 $$&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;https://ehnotgod.github.io/_astro/causal-mask-weights.Cm7sbKa0_Z2p3FXM.webp&quot; alt=&quot;四个位置的因果掩码与权重。可见位置的分数相同的时候，每一行只在对角线及其左侧均分权重。&quot;&gt;&lt;/p&gt;
 &lt;p&gt;先把不可见位置的分数设为 $-\infty$，再对键维做 softmax。掩掉的位置权重为零，可见的位置重新归一化。如果某一行的键全被掩掉，手写 softmax 可能产生 &lt;code&gt;NaN&lt;/code&gt;，需要避免该行或显式处理。&lt;/p&gt;
 &lt;p&gt;padding 掩码负责从注意力里排除补齐位置，因果掩码负责排除未来位置，二者可以同时使用。若训练标签也被补齐，应在损失计算时跳过这些目标。调用框架接口时，需要确认布尔掩码中 &lt;code&gt;True&lt;/code&gt; 的语义。比如 &lt;code&gt;scaled_dot_product_attention&lt;/code&gt; 用 &lt;code&gt;True&lt;/code&gt; 表示允许参与，而 &lt;code&gt;nn.MultiheadAttention&lt;/code&gt; 的布尔 &lt;code&gt;attn_mask&lt;/code&gt; 用 &lt;code&gt;True&lt;/code&gt; 表示禁止参与。&lt;a href=&quot;https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html&quot;&gt;PyTorch SDPA&lt;/a&gt; · &lt;a href=&quot;https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html&quot;&gt;PyTorch MultiheadAttention&lt;/a&gt;&lt;/p&gt;
 &lt;h3&gt;3.2 怎样把位置带进模型&lt;/h3&gt;
