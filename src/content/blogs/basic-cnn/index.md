@@ -32,6 +32,8 @@ $$
 
 第一格的输出为 $1-2+5-6=-2$。往右移一格得到 $2-3+6-7=-2$。这个核对左右亮度差有响应。实际训练时，核里的数字由梯度更新，模型可以在不同层学出不同的局部特征。
 
+![卷积滑窗示意。左上角的输入窗口与卷积核逐格相乘，求和得到特征图左上角的 −2。](./images/convolution-sliding-window.png)
+
 PyTorch 的 `Conv2d` 直接用核做乘加，因此严格说实现的是互相关。信号处理中的卷积会先翻转核。对可学习的核，两种记号的区别可以由权重的排列吸收。以下都采用 PyTorch 的约定。[PyTorch Conv2d 文档](https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html)
 
 ### 1.1 多输入通道与多输出通道
