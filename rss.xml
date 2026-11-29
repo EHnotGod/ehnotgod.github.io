@@ -966,7 +966,7 @@ signed main() {
 &lt;p&gt;&lt;img src=&quot;images/13-d-corner-cases.jpg&quot; alt=&quot;D是我写的，很多Corner case没有考虑到，自己真是老了&quot;&gt;&lt;/p&gt;
 &lt;p&gt;下一场是 CC 网络赛。不过彼时我和一个队友还在本部进行预推免面试，在网络赛前我极限赶了回来，但这次只有两个人打，有个队友没赶回来。前期 73 迅速地秒了 5 个签到题，随后我开出了拓扑排序 + dp，以及范德蒙德卷积 + 计数题，最后一题是计算几何，正好碰到我的长处，于是也迅速通过了，本场打出了最好战绩第 231 名，并拿到了一个额外名额。&lt;/p&gt;
 &lt;p&gt;&lt;img src=&quot;images/14-eight-problems.jpg&quot; alt=&quot;8题？省赛来了这是&quot;&gt;&lt;/p&gt;
-&lt;p&gt;接下来是区域赛，不过具体去哪一场“旅游”，还得看导师以及队友的时间安排嘛。&lt;/p&gt;</content:encoded><h:img src="/_astro/fengmian.B1QT22no.jpg"/><enclosure url="/_astro/fengmian.B1QT22no.jpg"/></item><item><title>CNN 卷积神经网络</title><link>https://ehnotgod.github.io/blog/basic-cnn</link><guid isPermaLink="true">https://ehnotgod.github.io/blog/basic-cnn</guid><description>卷积、池化、激活函数、批归一化与丢弃法。含三个图像卷积案例和 SimpleNet 作业，使用 PyTorch 实现。</description><pubDate>Sat, 28 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;原文出自&lt;a href=&quot;https://aistudio.baidu.com/projectdetail/7449982&quot;&gt;飞桨 AI Studio《常用的基础组网模块》&lt;/a&gt;，代码移植为 PyTorch。&lt;/p&gt;
+&lt;p&gt;接下来是区域赛，不过具体去哪一场“旅游”，还得看导师以及队友的时间安排嘛。&lt;/p&gt;</content:encoded><h:img src="/_astro/fengmian.B1QT22no.jpg"/><enclosure url="/_astro/fengmian.B1QT22no.jpg"/></item><item><title>CNN 卷积神经网络</title><link>https://ehnotgod.github.io/blog/basic-cnn</link><guid isPermaLink="true">https://ehnotgod.github.io/blog/basic-cnn</guid><description>卷积、池化、激活函数、批归一化与丢弃法。含三个使用 PyTorch 实现的图像卷积案例。</description><pubDate>Sat, 28 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;原文出自&lt;a href=&quot;https://aistudio.baidu.com/projectdetail/7449982&quot;&gt;飞桨 AI Studio《常用的基础组网模块》&lt;/a&gt;，代码移植为 PyTorch。&lt;/p&gt;
 &lt;h2&gt;常用的基础组网模块&lt;/h2&gt;
 &lt;p&gt;卷积神经网络(Convolutional neural network, CNN)是受生物学上感受野机制的启发而提出的，是目前计算机视觉中使用最普遍的模型结构。本章节我们将先介绍卷积神经网络一些常用的基础模块，包括：&lt;/p&gt;
 &lt;ul&gt;
@@ -1640,76 +1640,6 @@ print(&apos;x2 {}, \n droped_train22 \n {}, \n droped_eval22 \n {}&apos;.format(
 &lt;li&gt;Standout是由L. J. Ba和B. Frey提出，第$i$层丢弃一部分神经元的概率$p$不是恒定的，根据权重的值，是自适应的，权重越大被丢弃的概率也越大&lt;/li&gt;
 &lt;li&gt;Spatial Dropout是由 J. Tompson等人提出，考虑相邻像素之间的高度相关性，不再进行单个像素进行dropout，而是在特征图上进行dropout&lt;/li&gt;
 &lt;li&gt;Cutout是由T. DeVries和G. W. Taylor提出，通过对图像的隐藏区域进行泛化从而防止过拟合，提高神经网络的鲁棒性和整体性能&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;小结&lt;/h2&gt;
-&lt;p&gt;学习完这些概念，您就具备了搭建卷积神经网络的基础。下一节，我们将应用这些基础模块，一起完成图像分类中的典型应用 — 医疗图像中的眼疾筛查任务的模型搭建。&lt;/p&gt;
-&lt;h2&gt;作业&lt;/h2&gt;
-&lt;h3&gt;1 计算卷积中一共有多少次乘法和加法操作&lt;/h3&gt;
-&lt;p&gt;输入数据形状是$[10, 3, 224, 224]$，卷积核$k_h = k_w = 3$，输出通道数为$64$，步幅$stride=1$，填充$p_h = p_w = 1$。&lt;/p&gt;
-&lt;p&gt;则完成这样一个卷积，一共需要做多少次乘法和加法操作？&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;提示&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;先看输出一个像素点需要做多少次乘法和加法操作，然后再计算总共需要的操作次数。&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;提交方式&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;请回复乘法和加法操作的次数，例如：乘法1000，加法1000&lt;/p&gt;
-&lt;h3&gt;2 计算网络层的输出数据和参数的形状&lt;/h3&gt;
-&lt;p&gt;网络结构定义如下面的代码所示，输入数据形状是$[10, 3, 224, 224]$，&lt;/p&gt;
-&lt;p&gt;请分别计算每一层的输出数据形状，以及各层包含的参数形状&lt;/p&gt;
-&lt;pre&gt;&lt;code class=&quot;language-python&quot;&gt;# 定义 SimpleNet 网络结构
-import torch
-from torch.nn import Conv2d, MaxPool2d, Linear
-import torch.nn.functional as F
-
-class SimpleNet(torch.nn.Module):
-    def __init__(self, num_classes=1):
-        super().__init__()
-        self.conv1 = Conv2d(in_channels=3, out_channels=6, kernel_size=5, stride=1, padding=2)
-        self.max_pool1 = MaxPool2d(kernel_size=2, stride=2)
-        self.conv2 = Conv2d(in_channels=6, out_channels=16, kernel_size=5, stride=1, padding=2)
-        self.max_pool2 = MaxPool2d(kernel_size=2, stride=2)
-        self.fc1 = Linear(in_features=50176, out_features=64)
-        self.fc2 = Linear(in_features=64, out_features=num_classes)
-
-    def forward(self, x):
-        x = self.conv1(x)
-        x = F.relu(x)
-        x = self.max_pool1(x)
-        x = self.conv2(x)
-        x = F.relu(x)
-        x = self.max_pool2(x)
-        x = torch.reshape(x, [x.shape[0], -1])
-        x = self.fc1(x)
-        x = torch.sigmoid(x)
-        x = self.fc2(x)
-        return x
-&lt;/code&gt;&lt;/pre&gt;
-&lt;ul&gt;
-&lt;li&gt;提示，第一层卷积$conv1$，各项参数如下：&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;$$
-C_{in} = 3, C_{out} = 6, k_h = k_w = 5, p_h = p_w = 2, stride = 1
-$$&lt;/p&gt;
-&lt;p&gt;则卷积核权重参数$w$的形状是：$[C_{out}, C_{in}, k_h, K_w] = [6, 3, 5, 5]$，个数$6\times3\times5\times5 = 450$&lt;/p&gt;
-&lt;p&gt;偏置参数$b$的形状是：$[C_{out}]$，偏置参数的个数是6&lt;/p&gt;
-&lt;p&gt;输出特征图的大小是：&lt;/p&gt;
-&lt;p&gt;$$
-H_{out} = 224 + 2\times2 - 5 + 1 = 224, \ \ \ \ \ W_{out} = 224 + 2\times2 - 5 + 1 = 224
-$$&lt;/p&gt;
-&lt;p&gt;输出特征图的形状是$[N, C_{out}, H_{out}, W_{out}] = [10, 6, 224, 224]$&lt;/p&gt;
-&lt;p&gt;请将下面的表格补充完整：&lt;/p&gt;
-&lt;p&gt;| 名称 | w形状 | w参数个数 | b形状 | b参数个数 | 输出形状 |
-| :------: | :------: | :-----: | :-----: | :----: | :----: |
-| conv1 | [6,3,5,5] | 450  | [6] | 6 | [10, 6, 224, 224] |
-| pool1 | 无 | 无  | 无 | 无 | [10, 6, 112, 112] |
-| conv2 |   |    |   |   |   |
-| pool2 |   |    |   |   |   |
-| fc1 |   |    |   |   |   |
-| fc2 |   |    |   |   |   |&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;提交方式：将表格截图发到讨论区&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;案例 2、3 的输入图片请放在代码中的 &lt;code&gt;./work/images/section1/&lt;/code&gt; 目录。&lt;a href=&quot;https://s3.amazonaws.com/images.cocodataset.org/val2017/000000098520.jpg&quot;&gt;000000098520.jpg&lt;/a&gt; · &lt;a href=&quot;https://s3.amazonaws.com/images.cocodataset.org/val2017/000000355610.jpg&quot;&gt;000000355610.jpg&lt;/a&gt;&lt;/p&gt;</content:encoded><h:img src="undefined"/><enclosure url="undefined"/></item><item><title>LSTM 长短期记忆网络</title><link>https://ehnotgod.github.io/blog/basic-lstm</link><guid isPermaLink="true">https://ehnotgod.github.io/blog/basic-lstm</guid><description>用 nn.LSTM 从设备日志判断报警是否解除。对照两段结尾相同的记录，理解细胞状态、隐藏状态以及分类时该取哪一个。</description><pubDate>Sat, 28 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;设备每分钟发一条消息。&lt;code&gt;报警&lt;/code&gt; 表示设备进入报警状态，&lt;code&gt;解除&lt;/code&gt; 表示恢复，&lt;code&gt;心跳&lt;/code&gt; 只表示设备仍在通信。现在给你一段日志，请判断最后一分钟设备是否还在报警。&lt;/p&gt;
 &lt;p&gt;| 从左到右读日志 | 最后的状态 |
