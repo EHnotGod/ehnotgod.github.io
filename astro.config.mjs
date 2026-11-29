@@ -39,12 +39,17 @@ export default defineConfig({
   // base: '/docs',
   trailingSlash: 'never',
 
-  // Legacy category slugs (ml/dl merged into technical)
   redirects: {
+    // Legacy category slugs (ml/dl merged into technical)
     '/blog/ml': '/blog/technical',
     '/blog/dl': '/blog/technical',
     '/zh/blog/ml': '/zh/blog/technical',
-    '/zh/blog/dl': '/zh/blog/technical'
+    '/zh/blog/dl': '/zh/blog/technical',
+    // The recurrent network tutorials now share one article.
+    '/blog/basic-lstm': '/blog/basic-rnn',
+    '/blog/basic-lstm-sentiment': '/blog/basic-rnn',
+    '/zh/blog/basic-lstm': '/zh/blog/basic-rnn',
+    '/zh/blog/basic-lstm-sentiment': '/zh/blog/basic-rnn'
   },
 
   // Internationalization
