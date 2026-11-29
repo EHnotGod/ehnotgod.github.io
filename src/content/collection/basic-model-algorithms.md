@@ -1,8 +1,8 @@
 ---
 title: "基础模型算法"
 title_en: "Foundations of Deep Learning Models"
-description: "从四个像素开始学 CNN，再跟着 RNN 读天气、用 LSTM 记颜色，最后用两个温度读数算懂 Transformer 的注意力。每篇先手算，再用几行 Python 核对。想深入时，后半篇可以接着读矩阵推导和训练代码。"
-description_en: "Find an edge in four pixels, track rainfall, remember a color, and combine two temperature readings. Each tutorial starts with arithmetic and plain Python, then develops the equations and training examples."
+description: "用 PyTorch 做四个小实验。让 CNN 认出横线和竖线，让 RNN 读温度趋势，用 LSTM 追踪设备报警，再让 Transformer 根据问题查找记录。每篇从输入、标签讲到训练和结果检验。"
+description_en: "Train four small models with PyTorch. Classify lines with a CNN, read temperature trends with an RNN, track alarms with an LSTM, and query records with a Transformer."
 bloglist:
   - basic-cnn
   - basic-rnn
