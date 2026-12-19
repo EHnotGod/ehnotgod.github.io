@@ -1,4 +1,4 @@
-"""把所有文章引用的图片统一收进各自的 src/content/blogs/<slug>/images/ 目录。
+"""递归查找文章，把配图收进各自的 images/ 目录，保留跨文章引用。
 
 - `/images/...` 形式的站内引用 -> 从 public/images/ 移动到文章目录
 - http(s) 外链 -> 下载到文章目录（失败则保留外链）
@@ -88,7 +88,9 @@ def main() -> int:
     collisions: list[str] = []
     leftovers: list[str] = []
 
-    for md in sorted(BLOGS.rglob("index*.md")):
+    posts = sorted(BLOGS.rglob("index*.md"))
+    post_dirs = {md.parent.name: md.parent for md in posts}
+    for md in posts:
         post_dir = md.parent
         images_dir = post_dir / "images"
         text = md.read_text(encoding="utf-8")
@@ -139,7 +141,10 @@ def main() -> int:
                 leftovers.append(f"{post_dir.name}: {ref} ({why})")
                 continue
 
-            target_dir = images_dir if src.parent != images_dir else images_dir
+            # 其他文章仍在使用这张图，不能将其移走。
+            if ref.startswith("../"):
+                continue
+            target_dir = images_dir
             if src.parent == images_dir:
                 new_ref = f"images/{src.name}"
                 if new_ref != ref:
@@ -147,7 +152,8 @@ def main() -> int:
                     plans.append(f"改写 {ref} -> {new_ref}")
                 continue
 
-            target_dir.mkdir(parents=True, exist_ok=True)
+            if not args.dry_run:
+                target_dir.mkdir(parents=True, exist_ok=True)
             dest = unique_dest(target_dir, src.name, src)
             if dest.name != src.name:
                 collisions.append(f"{post_dir.name}: {src.name} -> {dest.name}")
@@ -169,13 +175,14 @@ def main() -> int:
             fm_start = fm.start(1)
             for hero in HERO_SRC_RE.finditer(fm_body):
                 value = hero.group(2)
-                if value.startswith(("http", "/", "images/")):
+                if value.startswith(("http", "/", "../", "images/", "./images/")):
                     continue
                 src = post_dir / value
                 if not src.exists():
                     leftovers.append(f"{post_dir.name}: heroImage src={value} 不存在")
                     continue
-                images_dir.mkdir(parents=True, exist_ok=True)
+                if not args.dry_run:
+                    images_dir.mkdir(parents=True, exist_ok=True)
                 dest = unique_dest(images_dir, src.name, src)
                 if not args.dry_run and src.parent != images_dir:
                     shutil.move(str(src), str(dest))
@@ -201,11 +208,14 @@ def main() -> int:
         src = PUBLIC_IMAGES / rel
         if not src.exists():
             continue
-        dest_dir = BLOGS / slug / "images"
-        dest_dir.mkdir(parents=True, exist_ok=True)
+        if slug not in post_dirs:
+            leftovers.append(f"{rel}: 找不到文章目录 {slug}")
+            continue
+        dest_dir = post_dirs[slug] / "images"
         dest = dest_dir / src.name
         print(f"[孤儿] {rel} -> {slug}/images/{src.name}")
         if not args.dry_run:
+            dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.move(str(src), str(dest))
 
     print("\n---- 汇总 ----")

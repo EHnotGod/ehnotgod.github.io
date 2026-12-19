@@ -1,5 +1,6 @@
 import { defineCollection, z, type SchemaContext } from 'astro:content'
 import { glob } from 'astro/loaders'
+import { blogEntryId } from './utils/blog-entry-id'
 import { CATEGORY_ORDER } from './utils/categories'
 
 function removeDupsAndLowerCase(array: string[]) {
@@ -37,7 +38,11 @@ const blogSchema = ({ image }: SchemaContext) =>
   })
 
 const blog = defineCollection({
-  loader: glob({ base: './src/content/blogs', pattern: ['**/index.{md,mdx}', '**/index-en.{md,mdx}'] }),
+  loader: glob({
+    base: './src/content/blogs',
+    pattern: ['**/index.{md,mdx}', '**/index-en.{md,mdx}'],
+    generateId: ({ entry, data }) => blogEntryId(entry, data.slug)
+  }),
   schema: blogSchema
 })
 

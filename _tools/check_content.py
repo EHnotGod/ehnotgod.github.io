@@ -152,7 +152,7 @@ def main() -> int:
     for md in posts:
         post_dir = md.parent
         slug = post_dir.name
-        label = f"{slug}/{md.name}"
+        label = md.relative_to(BLOGS).as_posix()
         text = md.read_text(encoding="utf-8")
         checked += 1
 
@@ -217,7 +217,7 @@ def main() -> int:
 
     # 先收集所有引用，避免误报由翻译或其他文章使用的图片。
     for post_dir in sorted({p.parent for p in posts}):
-        label = post_dir.name
+        label = post_dir.relative_to(BLOGS).as_posix()
         images_dir = post_dir / "images"
         if images_dir.is_dir():
             seen: dict[str, Path] = {}

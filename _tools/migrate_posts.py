@@ -3,9 +3,9 @@
 将 Hexo 博客文章迁移到 Axi-Theme (Astro) 内容集合。
 
 来源: _archive/source/_posts/**/*.md
-目标: src/content/blogs/<slug>/index.mdx
+目标: src/content/blogs/<分类>/<主题>/<slug>/index.md
 
-- 分类简化: 算法竞赛->algo, 机器学习->ml, Dezero/torch->dl
+- 只导入新文章，保留现有目录中的文章和配图
 - 日期: 旧站发布日 2026-08-08（决策树/随机森林为 2026-08-09）
 - 描述: 由正文首段自动生成
 - 标签: 保留原标签 + 算法竞赛子分类
@@ -21,12 +21,12 @@ DST = ROOT / "src" / "content" / "blogs"
 IMG_SRC = ROOT / "_archive" / "source" / "images"
 IMG_DST = ROOT / "public" / "images"
 
-# 简化分类映射：目录相对路径 -> (分类 slug, 子分类标签)
+# 旧目录 -> (站点分类, 目标目录, 附加标签)
 CATEGORY_MAP = {
-    "算法竞赛": ("algo", None),
-    "机器学习": ("ml", None),
-    "Dezero框架学习与改进": ("dl", "深度学习底层"),
-    "torch": ("dl", "深度学习底层"),
+    "算法竞赛": ("algo", "算法竞赛", None),
+    "机器学习": ("technical", "技术笔记/机器学习", None),
+    "Dezero框架学习与改进": ("technical", "技术笔记/深度学习", "深度学习底层"),
+    "torch": ("technical", "技术笔记/深度学习", "深度学习底层"),
 }
 
 # 算法竞赛子分类（字母前缀 -> 标签名）
@@ -38,7 +38,7 @@ SUB_CATEGORY = {
     "E 动态规划": "动态规划",
     "F 字符串": "字符串",
     "G 数学": "数学",
-    "H 邪教": "邪教",
+    "H 邪教": "计算几何与精度",
     "I 典题": "典题",
 }
 
@@ -122,11 +122,7 @@ def make_description(body: str, max_len: int = 150) -> str:
 
 
 def main():
-    # 清理旧产物（避免残留 .mdx / 旧 index）
-    if DST.exists():
-        for old in DST.rglob("*"):
-            if old.is_file() and old.name.startswith("index"):
-                old.unlink()
+    existing = {p.parent.name.casefold() for p in DST.rglob("index*.md*")}
     posts = sorted(SRC.rglob("*.md"))
     migrated, skipped = [], []
     for src in posts:
@@ -136,7 +132,8 @@ def main():
         if top not in CATEGORY_MAP:
             skipped.append((str(rel), f"未知顶层分类: {top}"))
             continue
-        category, extra_tag = CATEGORY_MAP[top]
+        category, folder, extra_tag = CATEGORY_MAP[top]
+        target_dir = DST / folder
 
         text = src.read_text(encoding="utf-8-sig", errors="replace")
         fm, body = parse_frontmatter(text)
@@ -152,9 +149,10 @@ def main():
         if extra_tag:
             tags.append(extra_tag)
         # 算法竞赛子分类作为标签
-        if top == "算法竞赛" and len(parts) > 1:
+        if top == "算法竞赛" and len(parts) > 2:
             sub = parts[1]
             if sub in SUB_CATEGORY:
+                target_dir /= f"{sub[0]}-{SUB_CATEGORY[sub]}"
                 tags.append(SUB_CATEGORY[sub])
         # 去重保序
         seen = set()
@@ -165,6 +163,9 @@ def main():
 
         # slug
         slug = sanitize_slug(title)
+        if slug.casefold() in existing:
+            skipped.append((str(rel), f"文章目录已存在: {slug}"))
+            continue
 
         # 生成 frontmatter
         desc = escape_yaml(make_description(body))
@@ -183,18 +184,21 @@ def main():
         fm_lines.append("")
 
         # 写入 index.md（纯 markdown，避免 MDX 把 < 当 JSX 解析）
-        out_dir = DST / slug
+        out_dir = target_dir / slug
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / "index.md"
         out_file.write_text("\n".join(fm_lines) + "\n" + body.lstrip("\n"), encoding="utf-8")
+        existing.add(slug.casefold())
         migrated.append((str(rel), category, slug, len(tags)))
 
     # 复制图片
     img_count = 0
-    if IMG_SRC.exists():
+    if migrated and IMG_SRC.exists():
         for img in IMG_SRC.rglob("*"):
             if img.is_file():
                 target = IMG_DST / img.relative_to(IMG_SRC)
+                if target.exists():
+                    continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(img, target)
                 img_count += 1

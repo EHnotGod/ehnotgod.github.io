@@ -22,18 +22,29 @@ pnpm check:dist     # 构建后检查链接、语言切换、分页、RSS 和搜
 
 - `src/site.config.ts` — 站点配置（标题、作者、导航、个人信息、域名）
 - `src/utils/categories.ts` — **博客分类的唯一来源**（导航下拉、`/blog/[category]`、`/en/blog/[category]` 都从这里取）
-- `src/content/blogs/<slug>/index.md` — 博客文章（可选英文版 `index-en.md`，两种语言也支持 MDX）
-- `src/content/blogs/<slug>/images/` — 该文章的全部配图（跟文章放一起）
+- `src/content/blogs/` — 按分类和主题整理的文章，每篇独立存放正文、翻译和配图
 - `src/content/collection/*.md` — 合集（用 `bloglist` 把若干文章串成主题列表）
 - `src/pages/` — 页面（首页 / about / academic / projects / tools / links / search / tags / archives）
 - `public/` — 站点级静态资源（`avatar/`、`favicon/`、`fonts/`、`icons/`、`site/`、`links.json`）
 - `_archive/` — 本地存档、迁移期文件与未引用配图备份（不参与构建）
 - `_tools/` — 可复用脚本（`localize_images.py`、`check_content.py` 等），历史一次性脚本在 `_tools/archive/`
 
+## 文章目录
+
+| 目录 | 主题 | 文章示例 |
+| --- | --- | --- |
+| 算法竞赛 | A 基础算法、B 搜索算法、C 数据结构、D 图论、E 动态规划、F 字符串、G 数学、H 计算几何与精度 | `算法竞赛/D-图论/D1-拓扑排序/index.md` |
+| 技术笔记 | 机器学习、深度学习、强化学习 | `技术笔记/强化学习/reinforcement-learning/index.md` |
+| 日常随笔 | 直接按文章存放 | `日常随笔/ACM生涯/index.md` |
+
+上层文件夹只用于整理。网站分类由文章的 `category` 字段决定。默认网址取最内层文章目录名，沿用 Astro 的小写和去标点规则，例如 `/blog/reinforcement-learning`。不同主题下的文章也要有唯一的 ID，`pnpm test` 会检查冲突。
+
+调整主题时连同文章目录一起移动，保留原目录名即可沿用原网址和合集条目。若有跨文章的相对图片引用，移动后运行 `pnpm check:content` 核对路径。
+
 ## 写一篇新文章
 
-1. 在 `src/content/blogs/<slug>/index.md` 新建文件
-2. frontmatter 示例：
+1. 在相应主题目录下新建文章文件夹，建议使用英文小写和连字符命名。
+2. 在里面创建 `index.md` 或 `index.mdx`，填写以下元数据。可加 `draft: true` 让草稿只在开发环境显示。
 
 ```md
 ---
@@ -60,7 +71,7 @@ language: zh
 - 不要再写 `public/images/...` 加 `/images/...` 的绝对路径（历史遗留已全部迁移，迁移脚本见 `_tools/localize_images.py`）。
 - 相对路径下 Astro 会自动优化图片（转 WebP、写入宽高），且整篇文章连同图片可以整个目录搬走。
 - 命名：算法文章沿用 `<编号>-<序号>.png`（如 `D24-1.png`）；日常随笔用 `01-简短描述.jpg`。
-- 新图直接拖进 `src/content/blogs/<slug>/images/` 即可，不需要再往 `public/` 里放。
+- 新图放进与文章 `index.md` 同级的 `images/` 目录即可。
 
 ## 封面图（可选）
 
