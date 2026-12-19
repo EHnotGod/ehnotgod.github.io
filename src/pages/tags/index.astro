@@ -1,21 +1,22 @@
 ---
-import { getBlogCollection, getUniqueTagsWithCount } from '@/server'
+import { getPostsByLocale, getUniqueTagsWithCount } from '@/server'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
 import { Button } from '@/components/user'
 import { cn } from '@/utils'
 
-const allPosts = await getBlogCollection()
+const allPosts = await getPostsByLocale(Astro.currentLocale)
 const allTags = getUniqueTagsWithCount(allPosts)
 
+const en = Astro.currentLocale === 'en'
 const meta = {
-  description: "A list of all the topics I've written about in my posts",
-  title: 'All Tags'
+  description: en ? 'Topics from the blog' : '博客文章标签索引',
+  title: en ? 'All Tags' : '全部标签'
 }
 ---
 
 <PageLayout {meta}>
-  <Button title='Back' href='/' style='back' />
+  <Button title={en ? 'Back' : '返回'} href={en ? '/en' : '/'} style='back' />
 
   <main class='relative mt-6 lg:mt-10'>
     <div id='content-header' class='animate mb-12 text-center'>
@@ -35,11 +36,10 @@ const meta = {
       <h1
         class='mb-4 bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-clip-text text-4xl font-bold text-transparent dark:from-white dark:via-gray-200 dark:to-white lg:text-5xl'
       >
-        Explore Topics
+        {en ? 'Explore Topics' : '标签'}
       </h1>
       <p class='mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-400'>
-        Discover all the fascinating topics I've explored in my blog posts. Click on any tag to dive
-        deeper into that subject.
+        {en ? 'Select any topic to see related posts.' : '点击标签，查看相关的文章。'}
       </p>
 
       <div
@@ -57,11 +57,11 @@ const meta = {
           id='topics-count'
           data-target={allTags.length}
           class='inline-block text-center font-mono'>0</span
-        > topics • <span
+        >{en ? ' topics' : ' 个标签'} · <span
           id='articles-count'
           data-target={allPosts.length}
           class='inline-block text-center font-mono'>0</span
-        > articles
+        >{en ? ' articles' : ' 篇文章'}
       </div>
     </div>
 
@@ -84,14 +84,14 @@ const meta = {
                     d='M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'
                   />
                 </svg>
-                All Topics
+                {en ? 'All Topics' : '全部标签'}
               </h2>
 
               <div class='flex flex-wrap justify-center gap-3'>
                 {allTags.map(([tag, val]) => (
                   <div class='group'>
                     <Button
-                      href={`/tags/${tag}`}
+                      href={(en ? '/en/tags/' : '/tags/') + tag}
                       style='pill'
                       class={cn(
                         'relative overflow-hidden border border-gray-200/60 bg-white/80 backdrop-blur-md transition-all duration-200 ease-out hover:border-blue-300/80 hover:shadow-lg dark:border-gray-700/60 dark:bg-gray-800/80 dark:hover:border-blue-600/80',
@@ -134,10 +134,10 @@ const meta = {
               </svg>
             </div>
             <h3 class='mb-2 text-xl font-semibold text-gray-700 dark:text-gray-300'>
-              No topics yet
+              {en ? 'No topics yet' : '暂无标签'}
             </h3>
             <p class='text-gray-500 dark:text-gray-400'>
-              Check back later as I publish more content!
+              {en ? 'Check back later as I publish more content!' : '欢迎稍后再来。'}
             </p>
           </div>
         )

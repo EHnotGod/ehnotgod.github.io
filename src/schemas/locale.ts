@@ -3,10 +3,10 @@ import { z } from 'astro/zod'
 export const LocaleConfigSchema = () =>
   z.object({
     /** Html lang attribute */
-    lang: z.string().default('en-US'),
+    lang: z.string().default('zh-CN'),
     /** Head og meta locale */
-    attrs: z.string().default('en_US'),
-    dateLocale: z.string().default('en-US'),
+    attrs: z.string().default('zh_CN'),
+    dateLocale: z.string().default('zh-CN'),
     dateOptions: z
       .object({
         localeMatcher: z.enum(['best fit', 'lookup']).optional(),

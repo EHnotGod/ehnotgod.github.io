@@ -20,12 +20,12 @@ if (!iconSvg) {
   try {
     const iconName = `si${name.charAt(0).toUpperCase() + name.slice(1)}`
     const icons = await import('simple-icons')
-    const iconData = (icons as any)[iconName]
+    const iconData = icons[iconName as keyof typeof icons]
 
-    if (iconData) {
+    if (iconData && 'svg' in iconData) {
       iconSvg = iconData.svg
     }
-  } catch (error) {
+  } catch {
     // 静默处理错误
   }
 }
@@ -47,4 +47,3 @@ if (!iconSvg) {
     </div>
   )
 }
-

@@ -1,0 +1,12 @@
+---
+import { getPostCollections } from '@/server'
+import CollectionPage from '@/components/pages/CollectionPage.astro'
+
+export async function getStaticPaths() {
+  return (await getPostCollections()).map(collection => ({
+    params: { id: collection.id },
+    props: { collection }
+  }))
+}
+---
+<CollectionPage collection={Astro.props.collection} />

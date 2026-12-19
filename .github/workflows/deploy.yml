@@ -30,8 +30,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check source, content and tests
+        run: |
+          pnpm lint:check
+          pnpm check:content
+          pnpm test
+
       - name: Build Astro site
         run: pnpm build
+
+      - name: Check generated links, feeds and pagination
+        run: pnpm check:dist
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

@@ -1,5 +1,7 @@
 ---
 // 算法展示容器组件 - 支持翻页展示多个算法
+const en = Astro.currentLocale === 'en'
+const titles = en ? ['Boids Algorithm', 'Game of Life', 'Pathfinding'] : ['鸟群算法', '生命游戏', 'A* 寻路']
 interface Props {
   class?: string;
 }
@@ -9,9 +11,9 @@ const { class: className = '' } = Astro.props;
 
 <div class={`algorithm-showcase ${className}`}>
   <div class="showcase-header">
-    <h3 id="current-title">Boids Algorithm</h3>
+    <h3 id="current-title">{titles[0]}</h3>
     <div class="showcase-controls">
-      <button id="prev-btn" class="nav-btn" aria-label="上一个算法">
+      <button id="prev-btn" class="nav-btn" aria-label={en ? 'Previous algorithm' : '上一个算法'}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="15,18 9,12 15,6"></polyline>
         </svg>
@@ -21,7 +23,7 @@ const { class: className = '' } = Astro.props;
         <span class="dot"></span>
         <span class="dot"></span>
       </div>
-      <button id="next-btn" class="nav-btn" aria-label="下一个算法">
+      <button id="next-btn" class="nav-btn" aria-label={en ? 'Next algorithm' : '下一个算法'}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9,18 15,12 9,6"></polyline>
         </svg>
@@ -32,21 +34,21 @@ const { class: className = '' } = Astro.props;
   <div class="showcase-content">
     <div class="showcase-slider" id="showcase-slider">
       <!-- Boids Algorithm -->
-      <div class="showcase-slide active" data-title="Boids Algorithm">
+      <div class="showcase-slide active" data-title={titles[0]}>
         <div class="boids-showcase">
           <canvas id="boidsCanvas"></canvas>
         </div>
       </div>
       
       <!-- Cellular Automata - Conway's Game of Life -->
-      <div class="showcase-slide" data-title="Game of Life">
+      <div class="showcase-slide" data-title={titles[1]}>
         <div class="cellular-automata-showcase">
           <canvas id="cellularAutomataCanvas"></canvas>
         </div>
       </div>
       
       <!-- A* Pathfinding Algorithm -->
-      <div class="showcase-slide" data-title="Pathfinding">
+      <div class="showcase-slide" data-title={titles[2]}>
         <div class="astar-showcase">
           <canvas id="astarCanvas"></canvas>
         </div>
@@ -313,7 +315,6 @@ const { class: className = '' } = Astro.props;
     cellularAutomata: CellularAutomata | null = null;
     astar: AStar | null = null;
 
-    titles = ["Boids Algorithm", "Game of Life", "Pathfinding"];
 
     constructor() {
       this.initializeElements();
@@ -375,7 +376,7 @@ const { class: className = '' } = Astro.props;
       });
       
       // 更新标题
-      this.title.textContent = this.titles[this.currentIndex];
+      this.title.textContent = this.slides[this.currentIndex].getAttribute('data-title');
       
       // 更新按钮状态
       (this.prevBtn as HTMLButtonElement).disabled = this.currentIndex === 0;

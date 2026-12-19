@@ -4,7 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 const isZh = Astro.currentLocale === 'zh'
 const title = isZh ? '工具包' : 'Toolkit'
 const description = isZh ? '一些随手可用的小工具。' : 'Small tools for everyday tasks.'
-const prefix = isZh ? '/zh' : ''
+const prefix = isZh ? '' : '/en'
 ---
 
 <BaseLayout meta={{ title, description }}>

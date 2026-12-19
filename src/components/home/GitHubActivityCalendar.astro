@@ -81,6 +81,8 @@ function groupByWeeks(activities: Array<GitHubActivityDay>) {
   return [...Array(numberOfWeeks).keys()].map((i) => padded.slice(i * 7, i * 7 + 7))
 }
 
+const en = Astro.currentLocale === 'en'
+
 function getMonthLabels(weeks: Array<Array<GitHubActivityDay>>) {
   const monthNames = [
     'Jan',
@@ -99,7 +101,8 @@ function getMonthLabels(weeks: Array<Array<GitHubActivityDay>>) {
   return weeks.reduce<{ weekIndex: number; label: string }[]>((labels, week, weekIndex) => {
     const firstActivity = week.find((a) => a)
     if (!firstActivity) return labels
-    const month = monthNames[getMonth(parseISO(firstActivity.date))]
+    const index = getMonth(parseISO(firstActivity.date))
+    const month = en ? monthNames[index] : (index + 1) + '月'
     if (weekIndex === 0 || labels.at(-1)?.label !== month) {
       labels.push({ weekIndex, label: month })
     }
@@ -130,7 +133,7 @@ const monthLabels = hasData ? getMonthLabels(weeks) : []
 {
   !hasData && (
     <p class='text-sm text-muted-foreground'>
-      贡献数据暂时拉取不到（接口超时或限流），先展示其余内容，下次构建会自动恢复。
+      {en ? 'GitHub activity is temporarily unavailable.' : '暂时无法获取 GitHub 贡献数据。'}
     </p>
   )
 }
@@ -176,7 +179,7 @@ const monthLabels = hasData ? getMonthLabels(weeks) : []
                 data-date={activity.date}
                 data-level={activity.level}
               >
-                <title>{`${activity.count} contributions on ${activity.date}`}</title>
+                <title>{activity.date} · {activity.count}{en ? ' contributions' : ' 次贡献'}</title>
               </rect>
             ) : null
           )}
@@ -188,9 +191,9 @@ const monthLabels = hasData ? getMonthLabels(weeks) : []
 <footer
   class:list={['flex items-center justify-between', !hasData && 'hidden']}
 >
-  <div>{totalCount} contributions in {activityYear} ~ {activityYear + 1}</div>
+  <div>{activityYear} – {activityYear + 1} · {totalCount}{en ? ' contributions' : ' 次贡献'}</div>
   <div class='flex items-center gap-1'>
-    <span>Less</span>
+    <span>{en ? 'Less' : '少'}</span>
     {
       [0, 1, 2, 3, 4].map((level) => (
         <svg width={blockSize} height={blockSize}>
@@ -210,6 +213,6 @@ const monthLabels = hasData ? getMonthLabels(weeks) : []
         </svg>
       ))
     }
-    <span>More</span>
+    <span>{en ? 'More' : '多'}</span>
   </div>
 </footer>

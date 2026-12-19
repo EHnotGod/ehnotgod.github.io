@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process'
-import { dirname, relative } from 'node:path'
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import * as pagefind from 'pagefind'
 import { fileURLToPath } from 'node:url'
 // Astro
 import type { AstroIntegration, RehypePlugins, RemarkPlugins } from 'astro'
@@ -10,19 +11,19 @@ import tailwind from '@astrojs/tailwind'
 import rehypeExternalLinks from 'rehype-external-links'
 
 import { remarkAddZoomable, remarkReadingTime } from './plugins/remark-plugins'
-import { vitePluginUserConfig } from './plugins/virtual-user-config'
 import { UserConfigSchema, type UserInputConfig } from './types/user-config'
+import { canonicalPath } from './utils/list-routes'
 import { parseWithFriendlyErrors } from './utils/error-map'
 
 export default function AstroAxiIntegration(opts: UserInputConfig): AstroIntegration {
-  let integrations: AstroIntegration[] = []
-  let remarkPlugins: RemarkPlugins = []
-  let rehypePlugins: RehypePlugins = []
   return {
     name: 'astro-axi',
     hooks: {
       'astro:config:setup': async ({ config, updateConfig }) => {
-        let userConfig = parseWithFriendlyErrors(
+        const integrations: AstroIntegration[] = []
+        const remarkPlugins: RemarkPlugins = []
+        const rehypePlugins: RehypePlugins = []
+        const userConfig = parseWithFriendlyErrors(
           UserConfigSchema,
           opts,
           'Invalid config passed to astro-axi integration'
@@ -32,7 +33,7 @@ export default function AstroAxiIntegration(opts: UserInputConfig): AstroIntegra
         // config or by a plugin.
         const allIntegrations = [...config.integrations, ...integrations]
         if (!allIntegrations.find(({ name }) => name === '@astrojs/sitemap')) {
-          integrations.push(sitemap())
+          integrations.push(sitemap({ filter: url => canonicalPath(url) === url }))
         }
         if (!allIntegrations.find(({ name }) => name === '@astrojs/mdx')) {
           integrations.push(mdx({ optimize: true }))
@@ -55,30 +56,13 @@ export default function AstroAxiIntegration(opts: UserInputConfig): AstroIntegra
             rel: ['nofollow', 'noopener', 'noreferrer']
           }
         ])
-        // Add Starlight directives restoration integration at the end of the list so that remark
-        // plugins injected by Starlight plugins through Astro integrations can handle text and
-        // leaf directives before they are transformed back to their original form.
-        // integrations.push(starlightDirectivesRestorationIntegration())
-
-        // Add integrations immediately after Starlight in the config array.
-        // e.g. if a user has `integrations: [starlight(), tailwind()]`, then the order will be
-        // `[starlight(), expressiveCode(), sitemap(), mdx(), tailwind()]`.
-        // This ensures users can add integrations before/after Starlight and we respect that order.
         const selfIndex = config.integrations.findIndex((i) => i.name === 'astro-axi')
         config.integrations.splice(selfIndex + 1, 0, ...integrations)
 
         updateConfig({
-          vite: {
-            // @ts-ignore
-            plugins: [vitePluginUserConfig(userConfig, config)]
-          },
           markdown: {
             remarkPlugins,
             rehypePlugins
-            // rehypePlugins: [rehypeRtlCodeSupport()],
-            // shikiConfig:
-            // Configure Shiki theme if the user is using the default github-dark theme.
-            //   config.markdown.shikiConfig.theme !== 'github-dark' ? {} : { theme: 'css-variables' }
           },
           scopedStyleStrategy: 'where',
           // If not already configured, default to prefetching all links on hover.
@@ -86,18 +70,49 @@ export default function AstroAxiIntegration(opts: UserInputConfig): AstroIntegra
         })
       },
 
-      'astro:build:done': ({ dir }) => {
-        if (!opts.integ.pagefind) return
-        const targetDir = fileURLToPath(dir)
-        const cwd = dirname(fileURLToPath(import.meta.url))
-        const relativeDir = relative(cwd, targetDir)
-        return new Promise<void>((resolve) => {
-          spawn('npx', ['-y', 'pagefind', '--site', relativeDir], {
-            stdio: 'inherit',
-            shell: true,
-            cwd
-          }).on('close', () => resolve())
+      'astro:server:setup': ({ server }) => {
+        server.middlewares.use((req, res, next) => {
+          const { pathname, search } = new URL(req.url ?? '/', 'http://localhost')
+          if (!/^\/zh(\/|$)/.test(pathname)) return next()
+          res.writeHead(302, { Location: '/' + pathname.slice(3).replace(/^\/+/, '') + search })
+          res.end()
         })
+      },
+
+      'astro:build:done': async ({ dir, logger }) => {
+        const root = fileURLToPath(dir)
+        if (opts.integ.pagefind) {
+          try {
+            const { index, errors } = await pagefind.createIndex()
+            if (!index || errors.length) throw new Error(errors.join('\n') || 'Pagefind failed to start')
+            const result = await index.addDirectory({ path: root })
+            if (result.errors.length) throw new Error(result.errors.join('\n'))
+            const output = await index.writeFiles({ outputPath: join(root, 'pagefind') })
+            if (output.errors.length) throw new Error(output.errors.join('\n'))
+            logger.info('Pagefind processed ' + result.page_count + ' HTML files')
+          } finally {
+            await pagefind.close()
+          }
+        }
+
+        // GitHub Pages serves static files. Keep old /zh links out of the search index.
+        for (const file of await readdir(root, { recursive: true })) {
+          const path = file.replaceAll('\\', '/')
+          if (!/(^|\/)index\.html$/.test(path) || /^(en|zh)\//.test(path)) continue
+          if (canonicalPath('/' + path) !== '/' + path) continue
+          const target = '/' + path.split('/').slice(0, -1).map(encodeURIComponent).join('/')
+          const redirect = target.replace(/\/$/, '') || '/'
+          const dest = join(root, 'zh', file)
+          await mkdir(dirname(dest), { recursive: true })
+          await writeFile(dest, [
+            '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="robots" content="noindex">',
+            '<title>页面已迁移</title>',
+            '<link rel="canonical" href="' + redirect + '">',
+            '<script>location.replace(' + JSON.stringify(redirect) + ' + location.search + location.hash)</script>',
+            '<noscript><meta http-equiv="refresh" content="0;url=' + redirect + '"></noscript>',
+            '<a href="' + redirect + '">继续访问</a></html>'
+          ].join(''))
+        }
       }
     }
   }

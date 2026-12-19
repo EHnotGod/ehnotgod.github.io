@@ -1,16 +1,18 @@
 ---
 import { Image } from 'astro:assets'
 import { Button, Card, Icon, Label } from '@/components/user'
-import BlogStats from '@/components/home/BlogStats.astro'
+import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import Section from '@/components/home/Section.astro'
+import BlogStats from '@/components/home/BlogStats.astro'
 import avatar from '@/assets/avatar.png'
 import { localizeEducation } from '@/data/education'
 import config from '@/site-config'
-import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.astro'
+const en = Astro.currentLocale === 'en'
+const about = en ? '/en/about' : '/about'
 ---
 
-<PageLayout meta={{ title: 'Home' }} highlightColor='#659EB966'>
+<PageLayout meta={{ title: en ? 'Home' : '首页' }} highlightColor='#659EB966'>
   <main class='flex w-full flex-col items-center'>
     <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
       <div class='flex flex-row items-center gap-x-6'>
@@ -21,7 +23,7 @@ import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.ast
           loading='eager'
         />
         <div class='flex flex-col gap-y-4'>
-          <h1 class='text-3xl font-bold'>{config.author_en}</h1>
+          <h1 class='text-3xl font-bold'>{config.author}</h1>
           <div class='flex flex-wrap gap-x-1 gap-y-1'>
             {config.personal?.location && (
               <Label title={config.personal.location}>
@@ -39,7 +41,7 @@ import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.ast
               </Label>
             )}
             {config.personal?.email && (
-              <Label title='Email' as='a' href={`mailto:${config.personal.email}`}>
+              <Label title={en ? 'Email' : '邮箱'} as='a' href={`mailto:${config.personal.email}`}>
                 <Icon name='email' class='size-4' slot='icon' />
               </Label>
             )}
@@ -54,24 +56,26 @@ import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.ast
     </section>
 
     <div id='content' class='animate flex flex-col gap-y-10 md:w-4/5 lg:w-5/6'>
-      <Section title='About'>
-        <p class='text-muted-foreground'>This is EH's blog. Undergraduate in Statistics (Data Science & AI) at Shandong University, now recommended for graduate study at Nankai University, working on image editing and restoration.</p>
-        <Button title='More about me' class='w-fit self-end' href='/about' style='ahead' />
+      <Section title={en ? 'About' : '关于我'}>
+        <p class='text-muted-foreground'>
+          {en ? "This is EH’s blog. Undergraduate in Statistics (Data Science & AI) at Shandong University, now recommended for graduate study at Nankai University, working on image editing and restoration." : "这里是 EH 的博客。山东大学统计学（数据科学与人工智能）专业本科生，现推免至南开大学，方向为图像的编辑与修复。"}
+        </p>
+        <Button title={en ? 'More about me' : '更多介绍'} class='w-fit self-end' href={about} style='ahead' />
       </Section>
-      <Section title='Education'>
+      <Section title={en ? 'Education' : '教育经历'}>
         {
-          localizeEducation('en').map((entry) => (
+          localizeEducation(en ? 'en' : 'zh').map((entry) => (
             <Card
               as='a'
               heading={entry.school}
               subheading={entry.department}
               date={entry.period}
-              href='/about'
+              href={about}
             />
           ))
         }
       </Section>
-      <Section title='Statistics'>
+      <Section title={en ? 'Statistics' : '博客统计'}>
         <BlogStats blogStartDate={config.personal?.blogStartDate ? new Date(config.personal.blogStartDate) : new Date('2024-06-15')} />
       </Section>
       {config.personal?.githubUsername && (

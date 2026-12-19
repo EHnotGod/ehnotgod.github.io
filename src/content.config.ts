@@ -1,5 +1,6 @@
-import { defineCollection, z } from 'astro:content'
+import { defineCollection, z, type SchemaContext } from 'astro:content'
 import { glob } from 'astro/loaders'
+import { CATEGORY_ORDER } from './utils/categories'
 
 function removeDupsAndLowerCase(array: string[]) {
   if (!array.length) return array
@@ -8,8 +9,7 @@ function removeDupsAndLowerCase(array: string[]) {
   return Array.from(distinctItems)
 }
 
-// Shared schema for both collections
-const blogSchema = ({ image }: { image: () => any }) =>
+const blogSchema = ({ image }: SchemaContext) =>
   z.object({
     // Required
     title: z.string().max(60),
@@ -29,27 +29,19 @@ const blogSchema = ({ image }: { image: () => any }) =>
       })
       .optional(),
     tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
-    category: z.string().optional(),
-    language: z.string().optional(),
+    category: z.string().refine(value => CATEGORY_ORDER.includes(value)),
+    language: z.string(),
     draft: z.boolean().default(false),
     // Integrations
-    comment: z.boolean().default(true),
     pixivLink: z.string().optional()
   })
 
 const blog = defineCollection({
-  // Load Chinese version: index.md or index.mdx
-  loader: glob({ base: './src/content/blogs', pattern: '**/index.{md,mdx}' }),
+  loader: glob({ base: './src/content/blogs', pattern: ['**/index.{md,mdx}', '**/index-en.{md,mdx}'] }),
   schema: blogSchema
 })
 
-const blogEn = defineCollection({
-  // Load English version: index-en.md or index-en.mdx
-  loader: glob({ base: './src/content/blogs', pattern: '**/index-en.{md,mdx}' }),
-  schema: blogSchema
-})
-
-const collectionSchema = ({ image }: { image: () => any }) =>
+const collectionSchema = ({ image }: SchemaContext) =>
   z.object({
     title: z.string(),
     /** Optional English title used on /en routes */
@@ -74,4 +66,4 @@ const postCollections = defineCollection({
   schema: collectionSchema
 })
 
-export const collections = { blog, blogEn, postCollections }
+export const collections = { blog, postCollections }

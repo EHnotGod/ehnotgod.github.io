@@ -2,26 +2,32 @@
 
 个人博客，基于 [Astro](https://astro.build/) + [Axi-Theme](https://github.com/Axi404/Axi-Theme)（Apache 2.0）构建。
 
+中文为默认语言，首页为 `/`，英文入口为 `/en`。旧中文链接 `/zh/...` 自动跳转到对应的无前缀地址，保留查询参数和锚点。
+
 ## 本地开发
+
+使用 Node.js 22.18+、pnpm 11 和 Python 3.10+。
 
 ```bash
 pnpm install        # 安装依赖
 pnpm dev            # 开发预览 http://localhost:4321
 pnpm build          # 构建到 dist/
 pnpm preview        # 预览构建产物
-pnpm check:content  # 文章规范自检（图片路径 / frontmatter / 分类白名单）
+pnpm check:content  # 文章规范自检
+pnpm quality        # ESLint、文章检查、单元测试和 Astro 类型检查
+pnpm check:dist     # 构建后检查链接、语言切换、分页、RSS 和搜索索引
 ```
 
 ## 目录结构
 
 - `src/site.config.ts` — 站点配置（标题、作者、导航、个人信息、域名）
-- `src/utils/categories.ts` — **博客分类的唯一来源**（导航下拉、`/blog/[category]`、`/zh/blog/[category]` 都从这里取）
-- `src/content/blogs/<slug>/index.md` — 博客文章（`index-en.md` 为同篇英文版，可选）
+- `src/utils/categories.ts` — **博客分类的唯一来源**（导航下拉、`/blog/[category]`、`/en/blog/[category]` 都从这里取）
+- `src/content/blogs/<slug>/index.md` — 博客文章（可选英文版 `index-en.md`，两种语言也支持 MDX）
 - `src/content/blogs/<slug>/images/` — 该文章的全部配图（跟文章放一起）
 - `src/content/collection/*.md` — 合集（用 `bloglist` 把若干文章串成主题列表）
-- `src/pages/` — 页面（首页 / about / projects / links / search / tags / archives）
-- `public/` — 站点级静态资源（`avatar/`、`favicon/`、`fonts/`、`icons/`、`site/`、`links.json`、`cv.pdf`）
-- `_archive/` — 旧 Hexo 项目存档与迁移期编译产物（不参与构建）
+- `src/pages/` — 页面（首页 / about / academic / projects / tools / links / search / tags / archives）
+- `public/` — 站点级静态资源（`avatar/`、`favicon/`、`fonts/`、`icons/`、`site/`、`links.json`）
+- `_archive/` — 本地存档、迁移期文件与未引用配图备份（不参与构建）
 - `_tools/` — 可复用脚本（`localize_images.py`、`check_content.py` 等），历史一次性脚本在 `_tools/archive/`
 
 ## 写一篇新文章
@@ -52,7 +58,7 @@ language: zh
 ```
 
 - 不要再写 `public/images/...` 加 `/images/...` 的绝对路径（历史遗留已全部迁移，迁移脚本见 `_tools/localize_images.py`）。
-- 相对路径下 Astro 会自动优化图片（转 webp、写入宽高、附带 og:image 用原图），且整篇文章连同图片可以整个目录搬走。
+- 相对路径下 Astro 会自动优化图片（转 WebP、写入宽高），且整篇文章连同图片可以整个目录搬走。
 - 命名：算法文章沿用 `<编号>-<序号>.png`（如 `D24-1.png`）；日常随笔用 `01-简短描述.jpg`。
 - 新图直接拖进 `src/content/blogs/<slug>/images/` 即可，不需要再往 `public/` 里放。
 
@@ -68,13 +74,9 @@ heroImage:
 
 ## 站内链接
 
-正文里引用其它文章时，链接统一带 `/zh` 前缀（站点内容都是中文，中文优先）：
+中文文章使用无语言前缀的链接，例如 [ACM 生涯](/blog/acm生涯)。英文页面的链接使用 /en 前缀，例如 /en/blog/acm生涯。
 
-```md
-[ACM 生涯](/zh/blog/acm生涯)
-```
-
-不带前缀的 `/blog/...` 会落到英文外壳（导航、侧栏变英文），`pnpm check:content` 会提示。
+分类与标签列表默认按标题自然排序。切换排序会返回所选顺序的第一页，翻页时保留该顺序。时间排序优先使用更新日期，未更新过的文章使用发布日期。
 
 ## 分类
 
@@ -84,12 +86,12 @@ heroImage:
 { slug: 'algo', en: 'Algorithm Contest', zh: '算法竞赛' }
 ```
 
-`slug` 同时用于 frontmatter 的 `category` 和 URL（`/blog/<slug>`），`en` / `zh` 分别是英文站与 `/zh` 下的显示名。
-文字里的分类若不在白名单内，分类页与导航不会收录它（`pnpm check:content` 会报错）。
+`slug` 同时用于 frontmatter 的 `category` 和 URL（`/blog/<slug>`），`en` / `zh` 分别是英文站与默认中文站的显示名。
+分类不在白名单时，内容检查和构建都会报错。
 
 ## 合集（Collection）
 
-在 `src/content/collection/` 下新建一个 `.md`，用 `bloglist` 按想要的顺序列出文章目录名即可：
+在 `src/content/collection/` 下新建一个 `.md`，用 `bloglist` 按展示顺序列出文章 URL 中的 ID。Astro 会将目录名转为小写并移除部分标点，请以构建后的 URL 为准：
 
 ```yaml
 ---
@@ -103,7 +105,7 @@ bloglist:
 ---
 ```
 
-访问路径是 `/collection/<文件名>`（中文站为 `/zh/collection/<文件名>`）。
+访问路径是 `/collection/<文件名>`（英文站为 `/en/collection/<文件名>`）。
 
 ## 英文版
 
@@ -117,11 +119,11 @@ pnpm check:content
 ```
 
 会检查 frontmatter 必填项、分类是否在白名单、图片是否都在 `images/` 下且真实存在、
-有没有外链或孤儿图。硬错误返回非 0，可直接接进 CI。
+有没有外链或孤儿图。硬错误返回非 0。历史文章沿用原有目录名，避免改变已发布的链接。
 
 ## 部署
 
-推送到 `main` 分支后，GitHub Actions 会自动构建并发布到 GitHub Pages（`gh-pages` 分支）。
+推送到 `main` 分支后，GitHub Actions 会运行 ESLint、文章检查和测试，构建并校验静态站点，再发布到 GitHub Pages（`gh-pages` 分支）。
 
 ## 更新主题提示
 

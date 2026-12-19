@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +40,7 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
 
 
 def load_allowed_categories() -> set[str]:
-    slugs = re.findall(r"slug:\s*'([^']+)'", CATEGORY_FILE.read_text(encoding="utf-8"))
+    slugs = re.findall(r"slug:\s*'([^']+)'", CATEGORY_FILE.read_text(encoding="utf-8").split("export const ALL_CATEGORY")[0])
     return set(slugs)
 
 
@@ -49,26 +50,19 @@ def md5(path: Path) -> str:
 
 # 中文标点 + ** 的坑：收尾 ** 前面是标点、后面又紧跟文字时，
 # CommonMark 判定它不是“右侧闭合”的定界符，整段加粗会失效。
-CJK_PUNCT = "，。、；：！？）】》」”’…—·"
+def is_punctuation(char: str) -> bool:
+    return unicodedata.category(char).startswith(("P", "S"))
+
+
 FENCE_RE = re.compile(r"```[\s\S]*?```", re.S)
 BOLD_RE = re.compile(r"\*\*(?P<body>[^*\n]{1,120}?)\*\*")
-# 正文里的站内链接（markdown 语法），用来检查是否带了 /zh 前缀
-INTERNAL_LINK_RE = re.compile(r"\]\((/[^)\s]*)\)")
-# 站点内容全为中文，内链统一指到 /zh，避免落到英文外壳
-ZH_PREFIXED_RE = re.compile(r"^/zh/")
+LEGACY_LINK_RE = re.compile(r"\]\((/zh(?:/[^)\s]*)?)\)")
 
 
-def find_internal_links_missing_zh(text: str) -> list[str]:
-    """返回缺少 /zh 前缀的站内链接（图片路径不算）。"""
-    stripped = FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
-    missing: list[str] = []
-    for match in INTERNAL_LINK_RE.finditer(stripped):
-        url = match.group(1)
-        if url.startswith("/_astro/") or ZH_PREFIXED_RE.match(url):
-            continue
-        if url.startswith(("/blog/", "/collection/", "/tags/", "/archives")):
-            missing.append(url)
-    return missing
+def articles() -> list[Path]:
+    return sorted(p for p in BLOGS.rglob("index*") if p.name in {
+        "index.md", "index.mdx", "index-en.md", "index-en.mdx"
+    })
 
 
 def find_broken_bold(text: str) -> list[tuple[int, str]]:
@@ -83,16 +77,16 @@ def find_broken_bold(text: str) -> list[tuple[int, str]]:
         before = stripped[start - 1] if start > 0 else ""
         after = stripped[end] if end < len(stripped) else ""
         closing_bad = (
-            body[-1] in CJK_PUNCT
+            is_punctuation(body[-1])
             and after
             and not after.isspace()
-            and after not in CJK_PUNCT
+            and not is_punctuation(after)
         )
         opening_bad = (
-            body[0] in CJK_PUNCT
+            is_punctuation(body[0])
             and before
             and not before.isspace()
-            and before not in CJK_PUNCT
+            and not is_punctuation(before)
         )
         if closing_bad or opening_bad:
             line_no = stripped.count("\n", 0, start) + 1
@@ -112,7 +106,7 @@ def post_id_of(folder_name: str) -> str:
 def check_collections(known_ids: set[str], errors: list[str], warnings: list[str]) -> None:
     if not COLLECTIONS.is_dir():
         return
-    for md in sorted(COLLECTIONS.rglob("*.md")):
+    for md in sorted(p for p in COLLECTIONS.rglob("*") if p.suffix in {".md", ".mdx"}):
         text = md.read_text(encoding="utf-8")
         frontmatter = FRONTMATTER_RE.match(text)
         label = f"collection/{md.name}"
@@ -153,7 +147,9 @@ def main() -> int:
     legacy_slugs: list[str] = []
     checked = 0
 
-    for md in sorted(BLOGS.rglob("index*.md")):
+    posts = articles()
+    used: set[Path] = set()
+    for md in posts:
         post_dir = md.parent
         slug = post_dir.name
         label = f"{slug}/{md.name}"
@@ -170,13 +166,13 @@ def main() -> int:
                 errors.append(f"{label}: frontmatter 缺少 {field}")
 
         category = re.search(r"^category\s*:\s*(\S+)", body, re.M)
-        if category and category.group(1) not in allowed:
+        if not category or category.group(1).strip("'\"") not in allowed:
             errors.append(
-                f"{label}: category '{category.group(1)}' 不在白名单 "
+                f"{label}: category '{category.group(1) if category else ''}' 不在白名单 "
                 f"({', '.join(sorted(allowed))})"
             )
 
-        if not SLUG_RE.match(slug):
+        if md.stem == "index" and not SLUG_RE.match(slug):
             legacy_slugs.append(slug)
 
         # 加粗写法（中文标点靠太近会失效）
@@ -185,9 +181,8 @@ def main() -> int:
                 f"{label}:{line_no} 加粗可能不生效（收尾 ** 前是标点、后紧贴文字）-> {snippet}"
             )
 
-        # 站内链接应带 /zh 前缀（中文优先）
-        for url in find_internal_links_missing_zh(text):
-            warnings.append(f"{label}: 内链缺少 /zh 前缀（会落到英文外壳）-> {url}")
+        for url in LEGACY_LINK_RE.findall(FENCE_RE.sub("", text)):
+            warnings.append(f"{label}: 默认中文站内链接应去掉 /zh 前缀 -> {url}")
 
         # 封面图
         hero = re.search(r"heroImage:\s*\n(?:\s+.*\n)*?\s+src:\s*(\S+)", body)
@@ -202,7 +197,6 @@ def main() -> int:
 
         # 正文图片
         refs = IMG_RE.findall(text) + HTML_IMG_RE.findall(text)
-        used: set[Path] = set()
         if hero_path:
             used.add(hero_path)
         for ref in refs:
@@ -221,7 +215,9 @@ def main() -> int:
             if target.parent != (post_dir / "images").resolve() and not ref.startswith("../"):
                 warnings.append(f"{label}: 图片没放在 images/ 子目录 -> {ref}")
 
-        # 孤儿图 & 重复图
+    # 先收集所有引用，避免误报由翻译或其他文章使用的图片。
+    for post_dir in sorted({p.parent for p in posts}):
+        label = post_dir.name
         images_dir = post_dir / "images"
         if images_dir.is_dir():
             seen: dict[str, Path] = {}
@@ -240,7 +236,7 @@ def main() -> int:
 
     print(f"检查文章: {checked} 篇")
 
-    known_ids = {post_id_of(md.parent.name) for md in BLOGS.rglob("index*.md")}
+    known_ids = {post_id_of(md.parent.name) for md in posts if md.stem == "index"}
     check_collections(known_ids, errors, warnings)
 
     if legacy_slugs:

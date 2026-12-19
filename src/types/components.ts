@@ -11,8 +11,3 @@ export interface BaseCardProps {
 export interface CardProps extends BaseCardProps {
   date?: string
 }
-
-export interface ProjectCardProps extends BaseCardProps {
-  imagePath: string
-  altText?: string
-}

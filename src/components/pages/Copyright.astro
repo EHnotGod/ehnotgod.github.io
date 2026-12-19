@@ -1,13 +1,13 @@
 ---
-import type { CollectionKey, InferEntrySchema } from 'astro:content'
+import type { InferEntrySchema } from 'astro:content'
 import config from '@/site-config'
 
 import { cn, getFormattedDate } from '@/utils'
 import { QRCode } from '@/components/advanced'
 import { Icon } from '@/components/user'
 
-interface Props<T extends CollectionKey> {
-  data: InferEntrySchema<T>
+interface Props {
+  data: InferEntrySchema<'blog'>
   class?: string
 }
 
@@ -18,17 +18,18 @@ const {
 
 const image = typeof heroImage?.src === 'string' ? heroImage?.src : (heroImage?.src?.src ?? '')
 
+const en = Astro.currentLocale === 'en'
+const url = Astro.url.href
 const shares = {
-  weibo: {
-    link: `http://service.weibo.com/share/share.php?url=${Astro.url}&title=${title}&pic=${image}`
-  },
-  x: {
-    link: `https://x.com/intent/tweet?text='${title}'&url='${Astro.url}'&via='${config.author}'`
-  },
-  bluesky: {
-    link: `https://bsky.app/intent/compose?text=${title}%0A${Astro.url}`
-  }
-} as const
+  weibo: 'https://service.weibo.com/share/share.php?' + new URLSearchParams({
+    url, title, pic: image ? new URL(image, url).href : ''
+  }),
+  x: 'https://x.com/intent/tweet?' + new URLSearchParams({ text: title, url }),
+  bluesky: 'https://bsky.app/intent/compose?' + new URLSearchParams({ text: title + '\n' + url })
+}
+const platforms = (config.content?.share ?? []).filter(
+  (key): key is keyof typeof shares => Object.hasOwn(shares, key)
+)
 ---
 
 <div
@@ -49,26 +50,26 @@ const shares = {
   {/* common info */}
   <div class='flex flex-row flex-wrap justify-start gap-x-5 gap-y-1 sm:gap-x-8'>
     <div class='flex gap-x-2 sm:flex-col'>
-      <span>Author</span>
+      <span>{en ? 'Author' : '作者'}</span>
       <span class='text-sm text-foreground max-sm:place-self-center'>{config.author}</span>
     </div>
     {
       publishDate && (
         <div class='flex gap-x-2 sm:min-w-16 sm:flex-col'>
-          <span>Published at</span>
+          <span>{en ? 'Published at' : '发布时间'}</span>
           <span class='text-sm text-foreground max-sm:place-self-center'>
             {getFormattedDate(publishDate, {
               month: 'long'
-            })}
+            }, Astro.currentLocale)}
           </span>
         </div>
       )
     }
     <div class='flex gap-x-2 sm:flex-col'>
-      <span>Copyright</span>
+      <span>{en ? 'Copyright' : '版权'}</span>
       <a
         class='text-sm text-foreground max-sm:place-self-center underline decoration-muted-foreground/50 underline-offset-2 rounded px-1 -mx-1 transition-all duration-200 hover:no-underline hover:bg-foreground hover:text-background'
-        href='https://creativecommons.org/licenses/by/4.0/'
+        href='https://creativecommons.org/licenses/by-nc-sa/4.0/'
         target='_blank'
       >
         CC BY-NC-SA 4.0
@@ -92,14 +93,14 @@ const shares = {
         <Icon class='size-5' name='qrcode' />
       </button>
       {
-        (config.content?.share || []).map((share: any) => (
+        platforms.map((share) => (
           <a
-            href={shares[share as keyof typeof shares].link}
+            href={shares[share]}
             target='_blank'
             id={`share-${share}`}
             class='group rounded-full bg-muted p-1 text-muted-foreground transition-colors hover:text-primary sm:p-1.5'
           >
-            <Icon class='size-5' name={share as any} />
+            <Icon class='size-5' name={share} />
           </a>
         ))
       }
@@ -112,82 +113,6 @@ const shares = {
 </div>
 
 
-<style>
-  .signature-container {
-    color: rgba(75, 85, 99, 0.7);
-    transition: all 0.3s ease;
-  }
-
-  :global([data-theme="dark"]) .signature-container,
-  :global(.dark) .signature-container {
-    color: rgba(156, 163, 175, 0.8);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .signature-container {
-      color: rgba(156, 163, 175, 0.8);
-    }
-  }
-
-  .signature-container:hover {
-    color: rgba(75, 85, 99, 0.9);
-    transform: scale(1.05);
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-  }
-
-
-  :global([data-theme="dark"]) .signature-container:hover,
-  :global(.dark) .signature-container:hover {
-    color: rgba(203, 213, 225, 0.95);
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .signature-container:hover {
-      color: rgba(203, 213, 225, 0.95);
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-    }
-  }
-
-  .signature-path {
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 1;
-  }
-
-  .signature-path.animate {
-    animation: signature-loop 8s ease-in-out infinite;
-  }
-
-  @keyframes signature-loop {
-    0% {
-      stroke-dashoffset: var(--path-length);
-    }
-    30% {
-      stroke-dashoffset: 0;
-    }
-    50% {
-      stroke-dashoffset: 0;
-    }
-    70% {
-      stroke-dashoffset: var(--path-length);
-    }
-    100% {
-      stroke-dashoffset: var(--path-length);
-    }
-  }
-
-  .signature-container:hover .signature-path {
-    animation-play-state: paused;
-  }
-
-  .signature-svg {
-    filter: contrast(1.1) brightness(0.95);
-  }
-</style>
-
 <script>
   import { showToast } from '@/utils'
 
@@ -196,7 +121,7 @@ const shares = {
   copyLink?.addEventListener('click', () => {
     navigator.clipboard.writeText(window.location.href)
     // Show toast
-    showToast({ message: 'Link copied!' })
+    showToast({ message: document.documentElement.lang === 'en' ? 'Link copied!' : '链接已复制' })
   })
 
   // QRCode
@@ -211,14 +136,4 @@ const shares = {
     }
   })
 
-  const signaturePath = document.querySelector('.signature-path') as SVGPathElement | null
-  if (signaturePath) {
-    const pathLength = signaturePath.getTotalLength()
-    signaturePath.style.strokeDasharray = pathLength.toString()
-    signaturePath.style.strokeDashoffset = pathLength.toString()
-    signaturePath.style.setProperty('--path-length', pathLength.toString())
-    setTimeout(() => {
-      signaturePath.classList.add('animate')
-    }, 500)
-  }
 </script>

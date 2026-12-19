@@ -1,0 +1,22 @@
+---
+import { render } from 'astro:content'
+import { getPostsByLocale, sortMDByDate, type BlogPostEntry } from '@/server'
+import PostLayout from '@/layouts/BlogPost.astro'
+
+export async function getStaticPaths() {
+  const posts = sortMDByDate(await getPostsByLocale('en'))
+  return posts.map(post => ({ params: { id: post.id }, props: { post, posts } }))
+}
+
+interface Props {
+  post: BlogPostEntry
+  posts: BlogPostEntry[]
+}
+
+const { post, posts } = Astro.props
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
+---
+
+<PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
+  <Content />
+</PostLayout>

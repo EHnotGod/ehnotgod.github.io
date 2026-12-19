@@ -1,9 +1,6 @@
 // @ts-check
 
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
-// Adapters
-import vercel from '@astrojs/vercel'
-import cloudflare from '@astrojs/cloudflare'
 // Integrations
 import AstroAxiIntegration from './src/axi-integration.ts'
 import { defineConfig } from 'astro/config'
@@ -11,9 +8,6 @@ import { defineConfig } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
-
-// Others
-// import { visualizer } from 'rollup-plugin-visualizer'
 
 // Local rehype & remark plugins
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
@@ -28,41 +22,25 @@ import {
 } from './src/plugins/shiki-transformers.ts'
 import config from './src/site.config.ts'
 
-const platform = process.env.DEPLOYMENT_PLATFORM || 'github'
-const isCloudflare = platform === 'cloudflare'
-const isGithubPages = platform === 'github'
-
-// https://astro.build/config
 export default defineConfig({
-  // Top-Level Options
-  site: isGithubPages ? `https://${config.personal?.domains?.githubPages || 'example.github.io'}/` : (isCloudflare ? `https://${config.personal?.domains?.cloudflare || 'example.pages.dev'}/` : `https://${config.personal?.domains?.main || 'example.com'}/`),
-  // base: '/docs',
+  site: 'https://' + config.personal?.domains?.githubPages + '/',
+  output: 'static',
   trailingSlash: 'never',
 
-  redirects: {
-    // Legacy category slugs (ml/dl merged into technical)
-    '/blog/ml': '/blog/technical',
-    '/blog/dl': '/blog/technical',
-    '/zh/blog/ml': '/zh/blog/technical',
-    '/zh/blog/dl': '/zh/blog/technical',
-    // The recurrent network tutorials now share one article.
-    '/blog/basic-lstm': '/blog/basic-rnn',
-    '/blog/basic-lstm-sentiment': '/blog/basic-rnn',
-    '/zh/blog/basic-lstm': '/zh/blog/basic-rnn',
-    '/zh/blog/basic-lstm-sentiment': '/zh/blog/basic-rnn'
-  },
+  redirects: Object.fromEntries(
+    ['', '/en'].flatMap(prefix => [
+      [prefix + '/blog/ml', prefix + '/blog/technical'],
+      [prefix + '/blog/dl', prefix + '/blog/technical'],
+      [prefix + '/blog/basic-lstm', prefix + '/blog/basic-rnn'],
+      [prefix + '/blog/basic-lstm-sentiment', prefix + '/blog/basic-rnn']
+    ])
+  ),
 
-  // Internationalization
   i18n: {
-    locales: ['en', 'zh'],
-    defaultLocale: 'en',
-    routing: {
-      prefixDefaultLocale: false
-    }
+    locales: ['zh', 'en'],
+    defaultLocale: 'zh',
+    routing: { prefixDefaultLocale: false }
   },
-
-  adapter: isGithubPages ? undefined : (isCloudflare ? cloudflare() : vercel()),
-  output: isGithubPages ? 'static' : (isCloudflare ? 'static' : 'server'),
 
   image: {
     service: {
@@ -70,21 +48,7 @@ export default defineConfig({
     }
   },
 
-  integrations: [
-    // astro-axi will automatically add sitemap, mdx & tailwind
-    // sitemap(),
-    // mdx(),
-    // tailwind({ applyBaseStyles: false }),
-    AstroAxiIntegration(config),
-    // (await import('@playform/compress')).default({
-    //   SVG: false,
-    //   Exclude: ['index.*.js']
-    // }),
-
-  ],
-  // root: './my-project-directory',
-
-  // Prefetch Options
+  integrations: [AstroAxiIntegration(config)],
   prefetch: true,
   // Server Options
   server: {
@@ -125,13 +89,5 @@ export default defineConfig({
         addCopyButton(2000)
       ]
     }
-  },
-  vite: {
-    // plugins: [
-    //   visualizer({
-    //     emitFile: true,
-    //     filename: 'stats.html'
-    //   })
-    // ]
   }
 })

@@ -1,80 +1,18 @@
 ---
-// src/components/PaginationMinimal.astro
-interface PageUrlInfo {
-  current: string
-  prev?: string
-  next?: string
-  first?: string
-  last?: string
-}
-
 interface Props {
   currentPage: number
   lastPage: number
-  url: PageUrlInfo
+  base: string
 }
 
-const { currentPage, lastPage, url } = Astro.props
-
-function getPageNumbers(current: number, last: number): (number | '...')[] {
-  if (last <= 1) {
-    return [] 
+const { currentPage, lastPage, base } = Astro.props
+const pageNumbers: (number | '...')[] = []
+for (let i = 1; i <= lastPage; i++) {
+  if (i === 1 || i === lastPage || Math.abs(i - currentPage) <= 2) {
+    pageNumbers.push(i)
+  } else if (pageNumbers.at(-1) !== '...') {
+    pageNumbers.push('...')
   }
-
-  const delta = 2 
-  const rangeWithDots: (number | '...')[] = []
-  let l: number | undefined
-
-  rangeWithDots.push(1) 
-
-  for (let i = Math.max(2, current - delta); i <= Math.min(last - 1, current + delta); i++) {
-    if (i > 2 && l === undefined) {
-      rangeWithDots.push('...')
-    }
-    rangeWithDots.push(i)
-    l = i
-  }
-
-  if (last > 1) {
-    if (l !== undefined && l < last - 1) {
-      rangeWithDots.push('...')
-    }
-    rangeWithDots.push(last)
-  }
-
-  const simpleRange: (number | '...')[] = []
-  const left = current - delta
-  const right = current + delta + 1
-  let lastAdded: number | '...' | undefined
-
-  for (let i = 1; i <= last; i++) {
-    if (i === 1 || i === last || (i >= left && i < right)) {
-      if (lastAdded !== undefined && typeof lastAdded === 'number' && i > lastAdded + 1) {
-        if (simpleRange[simpleRange.length - 1] !== '...') {
-          simpleRange.push('...')
-        }
-      }
-      simpleRange.push(i)
-      lastAdded = i
-    } else if (lastAdded !== '...' && (i < left || i >= right)) {
-      if (simpleRange[simpleRange.length - 1] !== '...') {
-        simpleRange.push('...')
-        lastAdded = '...'
-      }
-    }
-  }
-
-  return simpleRange
-}
-
-const pageNumbers = getPageNumbers(currentPage, lastPage)
-
-function replacePageInUrl(currentUrl: string, page: number): string {
-  const base = currentUrl.replace(/\/\d+\/?$/, '') // Remove trailing /number or /number/
-  if (page === 1) {
-    return base || '/'
-  }
-  return `${base === '/' ? '' : base}/${page}`
 }
 
 const itemBaseClasses =
@@ -117,7 +55,7 @@ const ellipsisClasses = `
           </span>
         ) : (
           <a
-            href={replacePageInUrl(url.current, num)}
+            href={num === 1 ? base : base + '/' + num}
             class={linkClasses}
             aria-label={`Go to page ${num}`}
           >

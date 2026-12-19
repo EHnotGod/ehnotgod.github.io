@@ -1,83 +1,76 @@
-import type { AstroGlobal, ImageMetadata } from 'astro'
+import { posix } from 'node:path'
+import type { APIRoute, ImageMetadata } from 'astro'
 import { getImage } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { Root } from 'mdast'
 import rehypeStringify from 'rehype-stringify'
+import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import config from '@/site-config'
-
 import { getBlogCollection, sortMDByDate } from '@/server'
 
-// Get dynamic import of images as a map collection
-const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/content/blogs/**/*.{jpeg,jpg,png,gif}' // add more image formats if needed
+const images = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/content/blogs/**/*.{jpeg,jpg,png,gif,webp,avif,svg}'
 )
 
-const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
-  // Replace image links with the correct path
-  function remarkReplaceImageLink() {
-    /**
-     * @param {Root} tree
-     */
-    return async function (tree: Root) {
-      const promises: Promise<void>[] = []
-      visit(tree, 'image', (node) => {
-        if (node.url.startsWith('/images')) {
-          node.url = `${site}${node.url.replace('/', '')}`
-        } else {
-          const imagePathPrefix = `/src/content/blogs/${post.id}/${node.url.replace('./', '')}`
-          const promise = imagesGlob[imagePathPrefix]?.().then(async (res) => {
-            const imagePath = res?.default
-            if (imagePath) {
-              node.url = `${site}${(await getImage({ src: imagePath })).src.replace('/', '')}`
-            }
-          })
-          if (promise) promises.push(promise)
-        }
-      })
-      await Promise.all(promises)
-    }
-  }
-
+async function renderContent(post: CollectionEntry<'blog'>, site: URL) {
+  const page = new URL('/blog/' + post.id + '/', site)
+  // Astro normalizes the slug, but Vite uses the actual case and punctuation on disk.
+  const folder = posix.dirname('/' + post.filePath!.replaceAll('\\', '/'))
   const file = await unified()
     .use(remarkParse)
-    .use(remarkReplaceImageLink)
+    .use(remarkGfm)
+    .use(() => async (tree: Root) => {
+      const pending: Promise<void>[] = []
+      visit(tree, 'link', node => {
+        node.url = new URL(node.url, page).href
+      })
+      visit(tree, 'image', node => {
+        if (/^(\/|https?:)/.test(node.url)) {
+          node.url = new URL(node.url, site).href
+          return
+        }
+        const path = posix.join(folder, decodeURIComponent(node.url))
+        const load = images[path]
+        if (!load) throw new Error('RSS image not found: ' + path)
+        pending.push(load().then(async image => {
+          const optimized = await getImage({ src: image.default })
+          node.url = new URL(optimized.src, site).href
+        }))
+      })
+      await Promise.all(pending)
+    })
     .use(remarkRehype)
     .use(rehypeStringify)
-    .process(post.body)
-
+    .process(post.body ?? '')
   return String(file)
 }
 
-const GET = async (context: AstroGlobal) => {
-  const allPostsByDate = sortMDByDate(await getBlogCollection()) as CollectionEntry<'blog'>[]
-  const siteUrl = context.site ?? new URL(import.meta.env.SITE)
-
+export const GET: APIRoute = async context => {
+  const site = context.site ?? new URL(import.meta.env.SITE)
+  const posts = sortMDByDate(await getBlogCollection())
   return rss({
-    // Basic configs
-    trailingSlash: false,
-    xmlns: { h: 'http://www.w3.org/TR/html4/' },
-    stylesheet: '/scripts/pretty-feed-v3.xsl',
-
-    // Contents
+    site,
     title: config.title,
-    description: config.description || 'A blog built with Astro',
-    site: import.meta.env.SITE,
-    items: await Promise.all(
-      allPostsByDate.map(async (post) => ({
-        pubDate: post.data.publishDate,
-        link: `/blog/${post.id}`,
-        customData: `<h:img src="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />
-          <enclosure url="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />`,
-        content: await renderContent(post, siteUrl),
-        ...post.data
-      }))
-    )
+    description: config.description ?? config.title,
+    trailingSlash: false,
+    stylesheet: '/scripts/pretty-feed-v3.xsl',
+    xmlns: { h: 'http://www.w3.org/TR/html4/' },
+    customData: '<language>zh-CN</language>',
+    items: await Promise.all(posts.map(async post => {
+      const { title, description, heroImage, publishDate } = post.data
+      const cover = heroImage?.src
+      const src = typeof cover === 'string' ? cover : cover?.src
+      return {
+        title, description, pubDate: publishDate,
+        link: '/blog/' + post.id,
+        content: await renderContent(post, site),
+        customData: src ? '<h:img src="' + new URL(src, site).href.replaceAll('&', '&amp;') + '" />' : undefined
+      }
+    }))
   })
 }
-
-export { GET }

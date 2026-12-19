@@ -1,0 +1,10 @@
+---
+import SiteNotes from '@/components/pages/SiteNotes.astro'
+
+export function getStaticPaths() {
+  return ['list', 'privacy-policy', 'copyright', 'terms-and-conditions', 'disclaimer']
+    .map(id => ({ params: { id } }))
+}
+---
+
+<SiteNotes />

@@ -1,57 +1,29 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 
-export type BlogPostEntry = CollectionEntry<'blog'> | CollectionEntry<'blogEn'>
+export type BlogPostEntry = CollectionEntry<'blog'>
 
 export const prod = import.meta.env.PROD
 
-/** Note: this function filters out draft posts based on the environment */
-export async function getBlogCollection() {
-  return await getCollection('blog', ({ data }) => {
-    // Not in production & draft is not false
-    return prod ? !data.draft : true
-  })
+function isTranslation(post: BlogPostEntry) {
+  return post.id.endsWith('/index-en')
 }
 
-/** 
- * Get English blog collection with fallback to Chinese version
- * If an English version (index-en.md) doesn't exist, use the Chinese version (index.md)
- */
-export async function getBlogCollectionEn() {
-  // Get all English versions
-  const englishPosts = await getCollection('blogEn', ({ data }) => {
-    return prod ? !data.draft : true
-  })
-  
-  // Transform English post IDs from "anygrasp/index-en" to "anygrasp"
-  const transformedEnglishPosts = englishPosts.map(post => ({
-    ...post,
-    id: post.id.replace(/\/index-en$/, '')
-  }))
-  
-  // Get all Chinese versions
-  const chinesePosts = await getBlogCollection()
-  
-  // Create a map of English posts by their slug (folder name)
-  const englishPostSlugs = new Set(
-    transformedEnglishPosts.map(post => {
-      // Extract folder name from id: "anygrasp/index.md" -> "anygrasp"
-      const match = post.id.match(/^(.+?)\/index\.(md|mdx)$/)
-      return match ? match[1] : post.id
-    })
-  )
-  
-  // Add Chinese posts that don't have English versions
-  const fallbackPosts = (chinesePosts as any[])
-    .filter(post => {
-      // Extract folder name from id: "anygrasp/index.md" -> "anygrasp"
-      const match = post.id.match(/^(.+?)\/index\.(md|mdx)$/)
-      const slug = match ? match[1] : post.id
-      return !englishPostSlugs.has(slug)
-    })
-    .map(post => post as CollectionEntry<'blogEn'>)
-  
-  // Combine English posts and fallback Chinese posts
-  return [...transformedEnglishPosts, ...fallbackPosts] as CollectionEntry<'blogEn'>[]
+export function getBlogCollection() {
+  return getCollection('blog', post => !isTranslation(post) && (!prod || !post.data.draft))
+}
+
+export async function getBlogCollectionEn(): Promise<BlogPostEntry[]> {
+  const entries = await getCollection('blog', post => !prod || !post.data.draft)
+  const posts = new Map(entries.filter(post => !isTranslation(post)).map(post => [post.id, post]))
+  for (const post of entries.filter(isTranslation)) {
+    const id = post.id.replace(/\/index-en$/, '')
+    posts.set(id, { ...post, id })
+  }
+  return [...posts.values()]
+}
+
+export function getPostsByLocale(locale?: string) {
+  return locale === 'en' ? getBlogCollectionEn() : getBlogCollection()
 }
 
 export async function getPostCollections() {
@@ -62,21 +34,7 @@ export async function getPostsForCollection(collection: CollectionEntry<'postCol
   const allPosts = isEn ? await getBlogCollectionEn() : await getBlogCollection()
   const blogList = collection.data.bloglist || []
   
-  // Create a mapping of possible IDs (lowercased) to posts for quick lookup
-  const postMap = new Map<string, BlogPostEntry>()
-  allPosts.forEach(post => {
-    // Standard ID
-    postMap.set(post.id.toLowerCase(), post)
-    
-    // Normalized ID (without extension/index)
-    const match = post.id.match(/^(.+?)\/index\.(md|mdx)$/)
-    if (match) {
-      postMap.set(match[1].toLowerCase(), post)
-    } else {
-      // Also try to remove extension if it's not index
-      postMap.set(post.id.replace(/\.(md|mdx)$/, '').toLowerCase(), post)
-    }
-  })
+  const postMap = new Map(allPosts.map(post => [post.id.toLowerCase(), post]))
 
   // Map the blogList to actual post entries, preserving blogList order
   return blogList
@@ -88,7 +46,7 @@ function getYearFromCollection(
   collection: BlogPostEntry
 ): number | undefined {
   const dateStr = collection.data.updatedDate ?? collection.data.publishDate
-  return dateStr ? new Date(dateStr).getFullYear() : undefined
+  return dateStr ? dateStr.getUTCFullYear() : undefined
 }
 
 export function groupCollectionsByYear<T extends BlogPostEntry>(
@@ -138,17 +96,10 @@ export function naturalCompare(a: string, b: string): number {
 
 export function sortMDByDate<T extends BlogPostEntry>(collections: T[]): T[] {
   return [...collections].sort((a, b) => {
-    const aUpdatedDate = a.data.updatedDate ? new Date(a.data.updatedDate).valueOf() : 0
-    const bUpdatedDate = b.data.updatedDate ? new Date(b.data.updatedDate).valueOf() : 0
-    if (aUpdatedDate !== bUpdatedDate) {
-      return bUpdatedDate - aUpdatedDate
-    }
-    const aPublishDate = a.data.publishDate ? new Date(a.data.publishDate).valueOf() : 0
-    const bPublishDate = b.data.publishDate ? new Date(b.data.publishDate).valueOf() : 0
-    if (aPublishDate !== bPublishDate) {
-      return bPublishDate - aPublishDate
-    }
-    // 日期相同时按标题自然序（A2 < A10），避免同天文章退化为字典序
+    const aDate = a.data.updatedDate ?? a.data.publishDate
+    const bDate = b.data.updatedDate ?? b.data.publishDate
+    const diff = bDate.getTime() - aDate.getTime() || b.data.publishDate.getTime() - a.data.publishDate.getTime()
+    if (diff) return diff
     return naturalCompare(a.data.title, b.data.title)
   })
 }
@@ -158,17 +109,14 @@ export function sortMDByTitle<T extends BlogPostEntry>(collections: T[]): T[] {
   return [...collections].sort((a, b) => naturalCompare(a.data.title, b.data.title))
 }
 
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
 export function getAllTags(collections: BlogPostEntry[]) {
   return collections.flatMap((collection) => [...collection.data.tags])
 }
 
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
 export function getUniqueTags(collections: BlogPostEntry[]) {
   return [...new Set(getAllTags(collections))]
 }
 
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
 export function getUniqueTagsWithCount(collections: BlogPostEntry[]): [string, number][] {
   return [
     ...getAllTags(collections).reduce(
@@ -178,26 +126,14 @@ export function getUniqueTagsWithCount(collections: BlogPostEntry[]): [string, n
   ].sort((a, b) => b[1] - a[1])
 }
 
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
 export function getAllCategories(collections: BlogPostEntry[]) {
   return collections
     .map((collection) => collection.data.category)
     .filter((category): category is string => category !== undefined)
 }
 
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
 export function getUniqueCategories(collections: BlogPostEntry[]) {
   return [...new Set(getAllCategories(collections))]
-}
-
-/** Note: This function doesn't filter draft posts, pass it the result of getAllPosts above to do so. */
-export function getUniqueCategoriesWithCount(collections: BlogPostEntry[]): [string, number][] {
-  return [
-    ...getAllCategories(collections).reduce(
-      (acc, c) => acc.set(c, (acc.get(c) || 0) + 1),
-      new Map<string, number>()
-    )
-  ].sort((a, b) => b[1] - a[1])
 }
 
 /** Filter collections by category */

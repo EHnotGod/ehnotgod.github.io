@@ -2,7 +2,7 @@
 import sharp from 'sharp'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { writeFile, readFile } from 'node:fs/promises'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const srcFav = path.join(root, 'eh.png')
@@ -19,8 +19,17 @@ for (const size of favSizes) {
     .toFile(path.join(favDir, `favicon-${size}x${size}.png`))
   console.log(`favicon-${size}x${size}.png`)
 }
-// ico（PNG 内容，兼容现代浏览器）
-await sharp(srcFav).resize(32, 32, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(favDir, 'favicon.ico'))
+// ICO header and one 32-bit PNG directory entry.
+const png = await readFile(path.join(favDir, 'favicon-32x32.png'))
+const header = Buffer.alloc(22)
+header.writeUInt16LE(1, 2)
+header.writeUInt16LE(1, 4)
+header[6] = header[7] = 32
+header.writeUInt16LE(1, 10)
+header.writeUInt16LE(32, 12)
+header.writeUInt32LE(png.length, 14)
+header.writeUInt32LE(header.length, 18)
+await writeFile(path.join(favDir, 'favicon.ico'), Buffer.concat([header, png]))
 console.log('favicon.ico')
 
 // 2) 主头像 -> src/assets/avatar.png (512 高清)

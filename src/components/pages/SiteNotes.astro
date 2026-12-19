@@ -1,0 +1,54 @@
+---
+import PageLayout from '@/layouts/CommonPage.astro'
+import config from '@/site-config'
+import { getLocalizedUrl } from '@/utils/locale'
+
+const en = Astro.currentLocale === 'en'
+const email = config.personal?.email
+const pages = [
+  {
+    id: 'privacy-policy',
+    title: en ? 'Privacy' : '隐私说明',
+    content: en
+      ? 'This static blog is hosted on GitHub Pages. Your browser stores your theme preference locally. Search runs in the browser using a static Pagefind index. Some assets, including the image viewer, load from third-party services such as jsDelivr.'
+      : '本站由 GitHub Pages 托管。主题偏好保存在浏览器本地。站内搜索使用 Pagefind 静态索引，在浏览器中完成。图片放大工具等部分资源由 jsDelivr 等第三方服务提供。'
+  },
+  {
+    id: 'terms-and-conditions',
+    title: en ? 'Using this site' : '使用说明',
+    content: en
+      ? 'This blog collects my study notes, projects and personal writing. Please include the original article link when citing a post. Corrections and suggestions are welcome by email.'
+      : '这里收录了我的学习笔记、项目和随笔。引用文章时请附上原文链接。如有勘误或建议，欢迎通过邮件联系我。'
+  },
+  {
+    id: 'copyright',
+    title: en ? 'Copyright' : '版权说明',
+    content: en
+      ? 'Unless otherwise noted, original posts are published under the license linked below. Third-party works belong to their respective owners.'
+      : '除另有说明外，本站原创文章采用下方所列的许可协议。引用的图片和其他第三方作品归各自权利人所有。'
+  },
+  {
+    id: 'disclaimer',
+    title: en ? 'About the content' : '内容说明',
+    content: en
+      ? 'These notes reflect my understanding at the time of writing. Code examples may depend on specific data or software versions. External sites maintain their own content.'
+      : '文章记录了我写作时的理解。示例代码可能依赖特定数据或软件版本，使用时请结合实际环境验证。外部链接的内容由相应网站维护。'
+  }
+]
+const page = pages.find(item => item.id === Astro.params.id)
+const title = en ? 'Site policy' : '网站说明'
+const link = (id: string) => getLocalizedUrl(Astro.currentLocale, '/terms/' + id)
+---
+
+<PageLayout title={page?.title ?? title}>
+  {page ? (
+    <>
+      <p>{page.content}</p>
+      {page.id === 'copyright' && <p><a href='https://creativecommons.org/licenses/by-nc-sa/4.0/'>CC BY-NC-SA 4.0</a></p>}
+      <a href={link('list')}>← {title}</a>
+    </>
+  ) : (
+    <ul>{pages.map(item => <li><a href={link(item.id)}>{item.title}</a></li>)}</ul>
+  )}
+  {email && <p>{en ? 'Contact ' : '联系邮箱 '}<a href={'mailto:' + email}>{email}</a></p>}
+</PageLayout>

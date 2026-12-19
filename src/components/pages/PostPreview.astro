@@ -1,14 +1,14 @@
 ---
 import { Image } from 'astro:assets'
-import { render, type CollectionEntry, type CollectionKey } from 'astro:content'
+import { render, type CollectionEntry } from 'astro:content'
 import type { HTMLTag, Polymorphic } from 'astro/types'
-import { getRelativeLocaleUrl } from 'astro:i18n'
+import { getLocalizedUrl, readingLabel } from '@/utils/locale'
 
 import { cn } from '@/utils'
 import { Button, FormattedDate, Icon } from '@/components/user'
 
 type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }> & {
-  post: CollectionEntry<CollectionKey>
+  post: CollectionEntry<'blog'>
   detailed?: boolean
   class?: string
 }
@@ -28,14 +28,6 @@ const heroImageProps = data.heroImage ? {
   height: data.heroImage.height || 630
 } : undefined
 
-function getLocalizedUrl(locale: string | undefined, path: string) {
-  let url = getRelativeLocaleUrl(locale || 'zh', path)
-  // 移除尾部斜杠（除了根路径 /）
-  if (url !== '/' && url.endsWith('/')) {
-    url = url.slice(0, -1)
-  }
-  return url
-}
 ---
 
 <li
@@ -120,13 +112,13 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
               {/* reading time */}
               <span class='flex items-center gap-1'>
                 <Icon name='time' class='size-4' />
-                {remarkPluginFrontmatter.minutesRead}
+                {readingLabel(remarkPluginFrontmatter.minutesRead, Astro.currentLocale)}
               </span>
               {/* language */}
               {data.language && (
                 <span class='flex items-center gap-1'>
                   <Icon name='earth' class='size-4' />
-                  {data.language}
+                  {data.language === 'zh' ? (Astro.currentLocale === 'en' ? 'Chinese' : '中文') : data.language}
                 </span>
               )}
             </div>

@@ -4,28 +4,29 @@ import { Button } from '@/components/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import { integ } from '@/site-config'
 
+const en = Astro.currentLocale === 'en'
 const meta = {
-  description: 'Search relative posts of the whole blog',
-  title: 'Search'
+  description: en ? 'Search relative posts of the whole blog' : '搜索博客文章',
+  title: en ? 'Search' : '搜索'
 }
 ---
 
 <PageLayout {meta}>
-  <Button title='Back' href='/' style='back' />
+  <Button title={en ? 'Back' : '返回'} href={en ? '/en' : '/'} style='back' />
   <main class='mt-6 lg:mt-10'>
     <div id='content-header' class='animate'>
-      <h1 class='mb-6 text-3xl font-medium'>Search</h1>
+      <h1 class='mb-6 text-3xl font-medium'>{en ? 'Search' : '搜索'}</h1>
     </div>
 
     <div id='content' class='animate'>
       {
         integ.pagefind ? (
           <>
-            <p>Enter a search term or phrase to search the blog.</p>
+            <p>{en ? 'Enter a search term or phrase to search the blog.' : '输入关键词，搜索全站内容。'}</p>
             <PFSearch />
           </>
         ) : (
-          <p>Pagefind is disabled.</p>
+          <p>{en ? 'Pagefind is disabled.' : '搜索功能暂未启用。'}</p>
         )
       }
     </div>

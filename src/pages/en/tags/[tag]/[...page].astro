@@ -1,0 +1,12 @@
+---
+import PostList from '@/components/pages/PostList.astro'
+import { postLists, type ListProps } from '@/utils/post-lists'
+
+export function getStaticPaths() {
+  return postLists('en', 'tags')
+}
+
+type Props = ListProps
+---
+
+<PostList {...Astro.props} />

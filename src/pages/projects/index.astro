@@ -1,32 +1,15 @@
 ---
 import PageLayout from '@/layouts/CommonPage.astro'
 
-const headings = [
-  { depth: 2, slug: 'projects', text: 'Projects' }
-]
+const en = Astro.currentLocale === 'en'
+const title = en ? 'Projects' : '项目'
 ---
 
-<PageLayout title='Projects' {headings} info='/en/projects'>
-  <div class='mb-8'>
-    <p class='text-muted-foreground'>
-      Some projects I've worked on. Currently organizing — more coming soon.
-    </p>
-  </div>
-
-  <h2 id='projects' class='mb-8 text-2xl font-semibold'>Projects</h2>
-  <!-- Add your projects here, e.g.:
-  <ProjectSection
-    project={[
-      {
-        name: 'Project name',
-        description: 'Project description',
-        image: 'lumina.webp',
-        links: [
-          { type: 'github', href: '#' },
-          { type: 'site', href: '#' }
-        ]
-      }
-    ]}
-  />
-  -->
+<PageLayout {title}>
+  <p class='text-muted-foreground'>
+    {en ? 'I’m putting together a list of my projects.' : '项目正在整理中，后续会陆续补充。'}
+  </p>
+  <a href='https://github.com/ehnotgod?tab=repositories'>
+    {en ? 'View my repositories on GitHub' : '在 GitHub 查看我的项目'} →
+  </a>
 </PageLayout>

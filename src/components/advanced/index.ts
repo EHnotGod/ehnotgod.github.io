@@ -9,7 +9,6 @@ export { default as QRCode } from './QRCode.astro'
 export { default as MediumZoom } from './MediumZoom.astro'
 
 // Individual server integration
-export { default as Comment } from './Comment.astro'
 export { default as ArxivRating } from './ArxivRating.astro'
 export { default as RatingCriteria } from './RatingCriteria.astro'
 export { default as WebVideo } from './WebVideo.astro'

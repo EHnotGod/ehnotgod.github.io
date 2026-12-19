@@ -1,22 +1,16 @@
 ---
-import { render, type CollectionEntry } from 'astro:content'
-
-import { getBlogCollectionEn, sortMDByDate } from '@/server'
+import { render } from 'astro:content'
+import { getPostsByLocale, sortMDByDate, type BlogPostEntry } from '@/server'
 import PostLayout from '@/layouts/BlogPost.astro'
 
-export const prerender = true
-
 export async function getStaticPaths() {
-  const posts = sortMDByDate(await getBlogCollectionEn())
-  return posts.map((post) => ({
-    params: { id: post.id },
-    props: { post, posts }
-  }))
+  const posts = sortMDByDate(await getPostsByLocale('zh'))
+  return posts.map(post => ({ params: { id: post.id }, props: { post, posts } }))
 }
 
-type Props = {
-  post: CollectionEntry<'blogEn'>
-  posts: CollectionEntry<'blogEn'>[]
+interface Props {
+  post: BlogPostEntry
+  posts: BlogPostEntry[]
 }
 
 const { post, posts } = Astro.props

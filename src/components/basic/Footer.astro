@@ -1,5 +1,6 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n'
+import { getLocalizedUrl } from '@/utils/locale'
+import type { iconsType } from '@/types'
 import config from '@/site-config'
 
 import { Icon } from '@/components/user'
@@ -13,14 +14,6 @@ const socialLinks = {
   rss: '/rss.xml'
 }
 
-// 语言感知链接（/terms/list 在中文路由下应为 /zh/terms/list）
-function getLocalizedUrl(locale: string | undefined, path: string) {
-  let url = getRelativeLocaleUrl(locale || 'en', path)
-  if (url !== '/' && url.endsWith('/')) {
-    url = url.slice(0, -1)
-  }
-  return url
-}
 ---
 
 <script>
@@ -67,7 +60,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
         <span>
           © {year}
           {config.author} &
-          <a href={getLocalizedUrl(Astro.currentLocale, '/terms/list')}>Site policy</a>
+          <a href={getLocalizedUrl(Astro.currentLocale, '/terms/list')}>{Astro.currentLocale === 'en' ? 'Site policy' : '网站说明'}</a>
         </span>
         {
           footerConf.credits && (
@@ -75,11 +68,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
               <a href='https://github.com/withastro/astro' target='_blank'>
                 Astro
               </a>
-              {/* &
-              <a href='https://github.com/cworld1/astro-theme-pure' target='_blank'>
-                Pure
-              </a> */}
-              theme powered
+              & <a href='https://github.com/Axi404/Axi-Theme'>Axi-Theme</a>
             </span>
           )
         }
@@ -94,7 +83,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
               href={url as string}
               aria-label={platform}
             >
-              <Icon name={platform as any} />
+              <Icon name={platform as iconsType} />
             </a>
           ))
         }

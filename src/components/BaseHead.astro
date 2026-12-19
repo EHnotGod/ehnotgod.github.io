@@ -1,5 +1,5 @@
 ---
-// import { ClientRouter } from 'astro:transitions'
+import { canonicalPath } from '@/utils/list-routes'
 
 import { prod } from '@/utils/server'
 import type { SiteMeta } from '@/types'
@@ -7,10 +7,11 @@ import config from '@/site-config'
 
 type Props = SiteMeta
 
-const { articleDate, description, ogImage, title } = Astro.props
+const { articleDate, modifiedDate, description, ogImage, title } = Astro.props
 
 const siteTitle = `${title} ${config.titleDelimiter} ${config.title}`
-const canonicalURL = new URL(Astro.url.pathname, Astro.site)
+const path = Astro.url.pathname
+const canonicalURL = new URL(canonicalPath(path), Astro.site)
 const socialImageURL = new URL(ogImage ? ogImage : '/site/social-card.webp', Astro.url).href
 ---
 
@@ -37,6 +38,7 @@ const socialImageURL = new URL(ogImage ? ogImage : '/site/social-card.webp', Ast
 />
 
 {/* Canonical URL */}
+{path !== canonicalPath(path) && <meta name="robots" content="noindex,follow" />}
 <link rel='canonical' href={canonicalURL} />
 
 {/* Primary Meta Tags */}
@@ -53,7 +55,7 @@ const socialImageURL = new URL(ogImage ? ogImage : '/site/social-card.webp', Ast
 <meta content={description} property='og:description' />
 <meta content={canonicalURL} property='og:url' />
 <meta content={config.title} property='og:site_name' />
-<meta content={config.locale.attrs} property='og:locale' />
+<meta content={Astro.currentLocale === 'en' ? 'en_US' : config.locale.attrs} property='og:locale' />
 <meta content={socialImageURL} property='og:image' />
 <meta content='1200' property='og:image:width' />
 <meta content='630' property='og:image:height' />
@@ -61,6 +63,7 @@ const socialImageURL = new URL(ogImage ? ogImage : '/site/social-card.webp', Ast
   articleDate && (
     <>
       <meta content={config.author} property='article:author' />
+      {modifiedDate && <meta content={modifiedDate} property='article:modified_time' />}
       <meta content={articleDate} property='article:published_time' />
     </>
   )
@@ -88,19 +91,6 @@ const socialImageURL = new URL(ogImage ? ogImage : '/site/social-card.webp', Ast
 
 {/* Styles */}
 <link rel='stylesheet' href='/styles/global.css' />
-
-{/* View transitions */}
-<!-- <ClientRouter /> -->
-<!-- <script is:inline>
-  const style = document.createElement('style')
-  style.textContent = `* { transition: none !important; }`
-  document.addEventListener('astro:after-swap', () => {
-    document.head.appendChild(style)
-    setTimeout(() => {
-      style.remove()
-    }, 100)
-  })
-</script> -->
 
 {
   /* User script*/
