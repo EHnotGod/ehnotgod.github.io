@@ -1,0 +1,1 @@
+import"./site.config.CpI-N5Qz.js";import{s as a}from"./toast.DeilrAYO.js";for(const e of document.querySelectorAll("[data-copy]"))e.addEventListener("click",async()=>{const t=document.documentElement.lang==="en";try{await navigator.clipboard.writeText(e.dataset.copy??""),a({message:t?"Copied!":"已复制"})}catch{a({message:t?"Please copy manually.":"请手动复制。"})}});
