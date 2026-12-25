@@ -7662,6 +7662,91 @@ int main(){
   }
   return 0;
 }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;pre&gt;&lt;code class=&quot;language-c++&quot;&gt;// 区间赋值 + 区间最大值
+#include &amp;#x3C;algorithm&gt;
+#include &amp;#x3C;iostream&gt;
+#include &amp;#x3C;vector&gt;
+using namespace std;
+using LL = long long;
+
+struct SegmentTree{
+  explicit SegmentTree(const vector&amp;#x3C;LL&gt;&amp;#x26; w):tr(w.size()*4){
+    build(1,1,(int)w.size()-1,w);
+  }
+  void change(int l,int r,LL k){ change(1,l,r,k); }
+  LL query(int l,int r) const{ return query(1,l,r); }
+
+private:
+  struct Node{
+    int l,r;
+    LL mx;
+    bool hasSet;
+  };
+  vector&amp;#x3C;Node&gt; tr;
+
+  void pushup(int u){
+    tr[u].mx=max(tr[u&amp;#x3C;&amp;#x3C;1].mx,tr[u&amp;#x3C;&amp;#x3C;1|1].mx);
+  }
+  void apply(int u,LL k){
+    tr[u].mx=k;
+    tr[u].hasSet=true;
+  }
+  void pushdown(int u){
+    if(!tr[u].hasSet) return;
+    apply(u&amp;#x3C;&amp;#x3C;1,tr[u].mx);
+    apply(u&amp;#x3C;&amp;#x3C;1|1,tr[u].mx);
+    tr[u].hasSet=false;
+  }
+  void build(int u,int l,int r,const vector&amp;#x3C;LL&gt;&amp;#x26; w){
+    tr[u]={l,r,w[l],false};
+    if(l==r) return;
+    int m=(l+r)&gt;&gt;1;
+    build(u&amp;#x3C;&amp;#x3C;1,l,m,w);
+    build(u&amp;#x3C;&amp;#x3C;1|1,m+1,r,w);
+    pushup(u);
+  }
+  void change(int u,int l,int r,LL k){
+    if(l&amp;#x3C;=tr[u].l &amp;#x26;&amp;#x26; tr[u].r&amp;#x3C;=r){
+      apply(u,k);
+      return;
+    }
+    pushdown(u);
+    int m=(tr[u].l+tr[u].r)&gt;&gt;1;
+    if(l&amp;#x3C;=m) change(u&amp;#x3C;&amp;#x3C;1,l,r,k);
+    if(r&gt;m) change(u&amp;#x3C;&amp;#x3C;1|1,l,r,k);
+    pushup(u);
+  }
+  LL query(int u,int l,int r) const{
+    if(tr[u].hasSet || (l&amp;#x3C;=tr[u].l &amp;#x26;&amp;#x26; tr[u].r&amp;#x3C;=r)) return tr[u].mx;
+    int m=(tr[u].l+tr[u].r)&gt;&gt;1;
+    if(r&amp;#x3C;=m) return query(u&amp;#x3C;&amp;#x3C;1,l,r);
+    if(l&gt;m) return query(u&amp;#x3C;&amp;#x3C;1|1,l,r);
+    return max(query(u&amp;#x3C;&amp;#x3C;1,l,r),query(u&amp;#x3C;&amp;#x3C;1|1,l,r));
+  }
+};
+
+int main(){
+  ios::sync_with_stdio(false);
+  cin.tie(nullptr);
+  int n,m;
+  cin&gt;&gt;n&gt;&gt;m;
+  vector&amp;#x3C;LL&gt; w(n+1);
+  for(int i=1;i&amp;#x3C;=n;i++) cin&gt;&gt;w[i];
+  SegmentTree seg(w);
+  while(m--){
+    int op,l,r;
+    cin&gt;&gt;op&gt;&gt;l&gt;&gt;r;
+    if(op==1){
+      LL k;
+      cin&gt;&gt;k;
+      seg.change(l,r,k);
+    }else{
+      cout&amp;#x3C;&amp;#x3C;seg.query(l,r)&amp;#x3C;&amp;#x3C;&apos;\n&apos;;
+    }
+  }
+  return 0;
+}
 &lt;/code&gt;&lt;/pre&gt;</content:encoded></item><item><title>C5 加乘线段树</title><link>https://ehnotgod.github.io/blog/c5-%E5%8A%A0%E4%B9%98%E7%BA%BF%E6%AE%B5%E6%A0%91</link><guid isPermaLink="true">https://ehnotgod.github.io/blog/c5-%E5%8A%A0%E4%B9%98%E7%BA%BF%E6%AE%B5%E6%A0%91</guid><description>线段树进阶：区间加法与乘法混合懒标记。</description><pubDate>Sat, 08 Aug 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h3&gt;题目情境&lt;/h3&gt;
 &lt;p&gt;题目链接：&lt;a href=&quot;https://www.luogu.com.cn/problem/P3373&quot;&gt;https://www.luogu.com.cn/problem/P3373&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;题目描述&lt;/strong&gt;&lt;/p&gt;
