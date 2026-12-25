@@ -277,3 +277,90 @@ int main(){
   return 0;
 }
 ```
+
+```c++
+// 区间赋值 + 区间最大值
+#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+using LL = long long;
+
+struct SegmentTree{
+  explicit SegmentTree(const vector<LL>& w):tr(w.size()*4){
+    build(1,1,(int)w.size()-1,w);
+  }
+  void change(int l,int r,LL k){ change(1,l,r,k); }
+  LL query(int l,int r) const{ return query(1,l,r); }
+
+private:
+  struct Node{
+    int l,r;
+    LL mx;
+    bool hasSet;
+  };
+  vector<Node> tr;
+
+  void pushup(int u){
+    tr[u].mx=max(tr[u<<1].mx,tr[u<<1|1].mx);
+  }
+  void apply(int u,LL k){
+    tr[u].mx=k;
+    tr[u].hasSet=true;
+  }
+  void pushdown(int u){
+    if(!tr[u].hasSet) return;
+    apply(u<<1,tr[u].mx);
+    apply(u<<1|1,tr[u].mx);
+    tr[u].hasSet=false;
+  }
+  void build(int u,int l,int r,const vector<LL>& w){
+    tr[u]={l,r,w[l],false};
+    if(l==r) return;
+    int m=(l+r)>>1;
+    build(u<<1,l,m,w);
+    build(u<<1|1,m+1,r,w);
+    pushup(u);
+  }
+  void change(int u,int l,int r,LL k){
+    if(l<=tr[u].l && tr[u].r<=r){
+      apply(u,k);
+      return;
+    }
+    pushdown(u);
+    int m=(tr[u].l+tr[u].r)>>1;
+    if(l<=m) change(u<<1,l,r,k);
+    if(r>m) change(u<<1|1,l,r,k);
+    pushup(u);
+  }
+  LL query(int u,int l,int r) const{
+    if(tr[u].hasSet || (l<=tr[u].l && tr[u].r<=r)) return tr[u].mx;
+    int m=(tr[u].l+tr[u].r)>>1;
+    if(r<=m) return query(u<<1,l,r);
+    if(l>m) return query(u<<1|1,l,r);
+    return max(query(u<<1,l,r),query(u<<1|1,l,r));
+  }
+};
+
+int main(){
+  ios::sync_with_stdio(false);
+  cin.tie(nullptr);
+  int n,m;
+  cin>>n>>m;
+  vector<LL> w(n+1);
+  for(int i=1;i<=n;i++) cin>>w[i];
+  SegmentTree seg(w);
+  while(m--){
+    int op,l,r;
+    cin>>op>>l>>r;
+    if(op==1){
+      LL k;
+      cin>>k;
+      seg.change(l,r,k);
+    }else{
+      cout<<seg.query(l,r)<<'\n';
+    }
+  }
+  return 0;
+}
+```
